@@ -89,6 +89,18 @@ test(
       assert.equal(response.status, 308);
       assert.equal(response.headers.get('location'), 'https://kueki.app/app?source=share');
     }
+    for (const [body, status] of [
+      ['[]', 400],
+      ['{', 400],
+      ['x'.repeat(16001), 413],
+    ] as const) {
+      const response = await runtime.dispatchFetch('http://localhost/api/register', {
+        method: 'POST',
+        body,
+      });
+      assert.equal(response.status, status);
+      assert.equal(response.headers.get('Cache-Control'), 'no-store');
+    }
     const post = (path: string, body: object) =>
       runtime.dispatchFetch('http://localhost/api/' + path, {
         method: 'POST',

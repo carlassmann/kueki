@@ -46,6 +46,6 @@ Parent devices request a screen wake lock whenever the room is open, including o
 
 ## Navigation and updates
 
-`/app` is the monitor, `/app/activity` the event log, `/app/settings` the settings. Setup uses `/app/create` and `/app/join`. TanStack Router handles navigation, history and direct links. The room connection and audio live in the shared layout and stay active while moving between pages. Old hash invitation links still work.
+`/app` is the monitor, `/app/activity` the event log, `/app/settings` the settings. Setup uses `/app/create` and `/app/join`. The browser History API supplies navigation events to the Effect UI model. Direct links use the same routes as the Worker. The room connection and audio live in the shared layout and stay active while moving between pages. Old hash invitation links still work.
 
 A service worker update shows up as a toast on load or on return to the foreground, and only updates when clicked. While this device is monitoring or listening, the toast asks you to pause first and offers no update button. Installation is offered the same way. Privacy information lives in Settings.

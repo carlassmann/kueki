@@ -9,7 +9,6 @@ import { resolve } from 'node:path';
 const ROOT = resolve(import.meta.dirname, '..');
 const TIMEOUT_MS = 15 * 60 * 1000;
 const SIGNOFF_INSTALL = 'gh extension install basecamp/gh-signoff --pin v0.4.1';
-const PREVIEW_ENVIRONMENT = 'preview';
 const SERVICES = [
   { name: 'api', url: 'http://127.0.0.1:4311/' },
   { name: 'preview', url: 'http://127.0.0.1:4313/' },
@@ -88,38 +87,19 @@ function previewWorkerName() {
 }
 
 function deployPreviewWorker(name: string) {
+  if (!/^kueki-(?:pr-[1-9]\d*|preview)$/.test(name)) throw new Error('Invalid preview stage');
   process.stdout.write(`\n── Deploy ${name} ──\n\n`);
   const result = spawnSync(
     'bunx',
-    ['wrangler', 'deploy', '--env', PREVIEW_ENVIRONMENT, '--name', name],
+    ['alchemy', 'deploy', '--stage', name.slice('kueki-'.length), '--yes'],
     { cwd: ROOT, encoding: 'utf8', timeout: Math.max(deadline - Date.now(), 1) },
   );
   const output = `${result.stdout || ''}${result.stderr || ''}`;
-  process.stdout.write(output);
+
   if (result.status !== 0) throw new Error(`Deploying ${name} failed`);
-  const origin = output.match(/https:\/\/\S+\.workers\.dev/)?.[0];
+  const origin = output.match(new RegExp(`https://${name}\\.[a-z0-9-]+\\.workers\\.dev\\b`))?.[0];
   if (!origin) throw new Error(`Deploying ${name} printed no reachable URL`);
   return origin;
-}
-
-/** A preview Worker is a public copy of the app, so it should not outlive its pull request.
-    Deleting a Worker that was never created fails harmlessly, which keeps this a one-way sweep. */
-function deleteClosedPreviewWorkers() {
-  const closed = spawnSync(
-    'gh',
-    ['pr', 'list', '--state', 'closed', '--limit', '20', '--json', 'number', '--jq', '.[].number'],
-    { cwd: ROOT, encoding: 'utf8' },
-  );
-  if (closed.status !== 0) return;
-  for (const number of closed.stdout.split('\n').filter(Boolean)) {
-    const name = previewWorkerFor(number);
-    const deleted = spawnSync('bunx', ['wrangler', 'delete', '--name', name, '--force'], {
-      cwd: ROOT,
-      encoding: 'utf8',
-    });
-    if (deleted.status === 0)
-      process.stdout.write(`Deleted ${name}, its pull request is closed.\n`);
-  }
 }
 
 /** Assets reach the edge a moment after the deploy returns, so the smoke check is the readiness
@@ -175,7 +155,6 @@ async function runSuite(testedSha: string) {
   const previewOrigin = deployPreviewWorker(previewWorkerName());
   await waitForPreview(previewOrigin);
   run('Deployment suite', ['bun', 'run', 'test:e2e'], { KUEKI_E2E_ORIGIN: previewOrigin });
-  deleteClosedPreviewWorkers();
 
   // Signing a state that is no longer HEAD would attest to code nobody tested.
   requireTestedState(testedSha);

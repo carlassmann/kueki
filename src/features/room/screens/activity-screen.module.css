@@ -1,0 +1,119 @@
+.eventList {
+  min-width: 0;
+  padding: 22px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(180deg, var(--surface-raised), var(--surface));
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--shadow-2);
+}
+
+.activity {
+  padding: 10px 0 24px;
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sectionHeading h2 {
+  font-size: var(--text-2xl);
+}
+
+.sectionHeading [data-component='caption'] {
+  display: block;
+  margin-top: 4px;
+}
+
+.eventList {
+  margin-top: 16px;
+  padding-block: 4px;
+}
+
+.event {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+.event:last-child {
+  border-bottom: 0;
+}
+
+.eventIcon {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.eventIcon[data-tone='warning'] {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.event > div {
+  min-width: 0;
+}
+
+.event strong,
+.event div > span {
+  display: block;
+}
+
+.event strong {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.event div > span,
+.event time {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.event time {
+  font-variant-numeric: tabular-nums;
+}
+
+.emptyEvents {
+  padding: 24px 0 20px;
+  text-align: center;
+}
+
+.emptyEvents .emptyEventsMascot {
+  width: 190px;
+  height: 150px;
+  margin: 0 auto 8px;
+}
+
+@media (max-width: 680px) {
+  .eventList {
+    padding: 4px 16px;
+    border-radius: var(--radius-lg);
+  }
+}
+
+.eventDate {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.event time {
+  text-align: right;
+}

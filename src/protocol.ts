@@ -1,58 +1,11 @@
-export type Role = 'baby' | 'parent';
-export type Session = {
-  roomId: string;
-  roomName: string;
-  deviceId: string;
-  token: string;
-  name: string;
-  role: Role;
-  roomKey: string;
-};
-export type PublicDevice = {
-  id: string;
-  name: string;
-  role: Role;
-  online: boolean;
-  monitoring: boolean;
-  level: number;
-  lastNoise: number;
-  sensitivity: number;
-  mutedBy: string[];
-  lastSeen: number;
-};
-export type Alert = {
-  id: string;
-  deviceId: string;
-  name: string;
-  kind: 'noise' | 'offline' | 'paused';
-  at: number;
-};
-export type RoomSettings = {
-  alertAfterMs: number;
-  cooldownMs: number;
-  offlineAlertMs: number;
-  retentionMs: number;
-};
-export type ServerMessage =
-  | {
-      type: 'state';
-      roomKey?: string;
-      roomName?: string;
-      settings: RoomSettings;
-      devices: PublicDevice[];
-      events: Alert[];
-      at: number;
-    }
-  | { type: 'signal'; source: string; payload: Signal }
-  | { type: 'error'; message: string }
-  | { type: 'ready' };
-export type Signal = {
-  callId: string;
-  kind: 'offer' | 'answer' | 'ice' | 'stop';
-  description?: RTCSessionDescriptionInit;
-  candidate?: RTCIceCandidateInit;
-  reason?: 'stopped' | 'interrupted';
-};
+import type * as Wire from './wire';
+export type Role = typeof Wire.Role.Type;
+export type Session = typeof Wire.Session.Type;
+export type PublicDevice = typeof Wire.Device.Type;
+export type Alert = typeof Wire.Alert.Type;
+export type RoomSettings = typeof Wire.Settings.Type;
+export type ServerMessage = typeof Wire.ServerFrame.Type;
+export type Signal = typeof Wire.Signal.Type;
 export const HEARTBEAT_MS = 3000;
 export const OFFLINE_MS = 12000;
 export const OFFLINE_ALERT_MS = 60000;

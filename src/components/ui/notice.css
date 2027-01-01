@@ -1,4 +1,7 @@
-[data-ui='notice'] {
+[data-component='notice'] {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
   min-height: 48px;
   display: flex;
   /* Icons and the close button sit on the first line, not the middle of a wrapped message. */
@@ -14,22 +17,22 @@
   line-height: 1.5;
 }
 
-[data-ui='notice'] > span {
+[data-component='notice'] > span {
   min-width: 0;
   flex: 1;
 }
 
-[data-ui='notice'][data-tone='sound'] {
+[data-component='notice'][data-tone='sound'] {
   color: var(--mint);
   background: var(--mint-soft);
 }
 
 /* A 20px glyph on a 21px line box. */
-[data-ui='notice'] > svg {
+[data-component='notice'] > svg {
   margin-top: 1px;
 }
 
 /* The close button keeps its 44px hit area but lines its glyph up with the first line. */
-[data-ui='notice'] > [data-variant='icon'] {
+[data-component='notice'] > [data-variant='icon'] {
   margin: -11px -10px -11px auto;
 }

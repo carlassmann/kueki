@@ -1,4 +1,4 @@
-[data-ui='dialog'] {
+[data-component='dialog'] {
   width: min(calc(100% - 32px), 440px);
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
@@ -14,18 +14,18 @@
   animation: dialog-in 320ms var(--spring);
 }
 
-[data-ui='dialog']::backdrop {
+[data-component='dialog']::backdrop {
   background: rgb(24 28 38 / 44%);
   backdrop-filter: blur(6px) saturate(120%);
   animation: backdrop-in 260ms var(--ease-out);
 }
 
-[data-ui='dialog-content'] {
+[data-component='dialog-content'] {
   position: relative;
   padding: 34px 28px 28px;
 }
 
-[data-ui='dialog-content'] h2 {
+[data-component='dialog-content'] h2 {
   /* The close button overlaps the heading's corner, so the title keeps clear of it. */
   max-width: 18ch;
   padding-right: 48px;
@@ -35,19 +35,19 @@
   hyphens: auto;
 }
 
-[data-ui='dialog-content'] p {
+[data-component='dialog-content'] p {
   margin-bottom: 18px;
 }
 
-[data-ui='dialog-content'] [data-ui='caption'] {
+[data-component='dialog-content'] [data-component='caption'] {
   margin: 14px 0 0;
 }
 
-[data-ui='dialog-content'] .rename-field {
+[data-component='dialog-content'] [data-component='rename-field'] {
   margin-bottom: 20px;
 }
 
-[data-ui='button'][data-ui-slot='dialog-close'] {
+[data-component='button'][data-slot='close-dialog'] {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -68,7 +68,7 @@
 }
 
 @media (max-width: 680px) {
-  [data-ui='dialog'] {
+  [data-component='dialog'] {
     width: 100%;
     max-width: none;
     max-height: 92dvh;
@@ -80,16 +80,16 @@
   /* A swipe drives the transform from JavaScript, and a CSS animation outranks an inline style.
      Re-enabling the entry animation after a swipe would restart it and snap the sheet off screen,
      so once a sheet has been swiped it keeps the animation off for the rest of its life. */
-  [data-ui='dialog'][data-swiping] {
+  [data-component='dialog'][data-swiping] {
     animation: none;
     will-change: transform;
   }
 
-  [data-ui='dialog-content'] {
+  [data-component='dialog-content'] {
     padding: 30px 22px calc(28px + env(safe-area-inset-bottom));
   }
 
-  [data-ui='dialog-content']::before {
+  [data-component='dialog-content']::before {
     content: '';
     position: absolute;
     top: 10px;

@@ -92,7 +92,7 @@ test('real baby + two parents: pairing, received audio packets, sound alert, net
   });
   const session = await create(baby, 'Baby', 'Nursery');
   const nurseryCard = parent.locator(
-    `[data-testid="device-card"][data-device-id="${session.deviceId}"]`,
+    `[data-slot="device-card"][data-device-id="${session.deviceId}"]`,
   );
   for (const [page, name] of [
     [parent, 'Mom'],
@@ -106,7 +106,7 @@ test('real baby + two parents: pairing, received audio packets, sound alert, net
   }
   expect(
     await parent
-      .locator('.room-scroll')
+      .locator('[data-slot="room-scroll"]')
       .evaluate((element) => element.getBoundingClientRect().right === innerWidth),
   ).toBe(true);
   await expect(parent.getByTestId('wake-lock-notice')).toBeVisible();
@@ -123,7 +123,7 @@ test('real baby + two parents: pairing, received audio packets, sound alert, net
   await nurseryCard.getByTestId('device-sensitivity').fill('3');
   await expect(baby.getByTestId('baby-sensitivity')).toHaveValue('3');
   await expect(second.getByTestId('device-sensitivity')).toHaveValue('3');
-  await second.locator('[data-testid="sensitivity-details"] summary').click();
+  await second.locator('[data-slot="sensitivity-details"] summary').click();
   await second.getByTestId('device-sensitivity').fill('1');
   await expect(nurseryCard.getByTestId('device-sensitivity')).toHaveValue('1');
   await baby.getByTestId('monitor-toggle').click();
@@ -162,8 +162,8 @@ test('real baby + two parents: pairing, received audio packets, sound alert, net
     .toBeGreaterThan(0);
   await expect.poll(() => parent.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await parent.evaluate(() => (window as any).offerUpdate());
-  await expect(parent.locator('[data-sonner-toast]')).toBeVisible();
-  await expect(parent.locator('[data-sonner-toast] [data-button]')).toHaveCount(0);
+  await expect(parent.locator('[data-slot="toast"]')).toBeVisible();
+  await expect(parent.getByTestId('toast-action')).toHaveCount(0);
   await second.getByTestId('listen-toggle').click();
   await expect(second.getByTestId('audio-status')).toHaveAttribute('data-status', 'live');
   await baby.getByTestId('baby-sensitivity').fill('3');
@@ -175,23 +175,23 @@ test('real baby + two parents: pairing, received audio packets, sound alert, net
   await expect(nurseryCard.getByTestId('audio-status')).toHaveAttribute('data-status', 'live');
   await parent.goForward();
   await expect(parent).toHaveURL(/\/app\/activity$/);
-  await parent.locator('[data-close-button]').first().click();
+  await parent.getByTestId('toast-close').first().click();
   const playingAt = await parent
     .locator('audio')
     .evaluate((audio: HTMLAudioElement) => audio.currentTime);
   await expect
     .poll(() => parent.locator('audio').evaluate((audio: HTMLAudioElement) => audio.currentTime))
     .toBeGreaterThan(playingAt + 0.2);
-  await expect(parent.locator('[data-testid="activity-event"][data-kind="noise"]')).toBeVisible({
+  await expect(parent.locator('[data-slot="activity-event"][data-kind="noise"]')).toBeVisible({
     timeout: 30000,
   });
-  await expect(second.locator('[data-testid="activity-event"][data-kind="noise"]')).toBeVisible();
+  await expect(second.locator('[data-slot="activity-event"][data-kind="noise"]')).toBeVisible();
   await parent.getByTestId('dismiss-notice').click();
   await expect(parent.getByTestId('event-notice')).toHaveCount(0);
   await baby.screenshot({ path: 'artifacts/baby-mobile.png', fullPage: true });
   await parent.screenshot({ path: 'artifacts/parent-desktop.png', fullPage: true });
   await babyContext.setOffline(true);
-  await expect(parent.locator('[data-testid="activity-event"][data-kind="offline"]')).toBeVisible({
+  await expect(parent.locator('[data-slot="activity-event"][data-kind="offline"]')).toBeVisible({
     timeout: 45000,
   });
   await parent.getByTestId('nav-monitor').click();
@@ -238,7 +238,7 @@ test('real baby + two parents: pairing, received audio packets, sound alert, net
     'connected',
   );
   await otherBaby.getByTestId('monitor-toggle').click();
-  const bedroomCard = parent.locator('[data-testid="device-card"][data-device-name="Bedroom"]');
+  const bedroomCard = parent.locator('[data-slot="device-card"][data-device-name="Bedroom"]');
   await expect(parent.getByTestId('device-card')).toHaveCount(2);
   await expect(parent.getByTestId('nest-summary')).toHaveAttribute('data-state', 'paused');
   await expect(parent.getByTestId('nest-summary')).toContainText('1 of 2 devices monitoring');
@@ -295,10 +295,10 @@ test('real baby + two parents: pairing, received audio packets, sound alert, net
   await parent.getByTestId('submit-room').click();
   await expect(parent.getByTestId('room-title')).toHaveAttribute('data-room-name', 'Travel room');
   await parent.getByTestId('room-switcher').click();
-  await parent.locator('[data-testid="room-option"][data-device-name="Mom"]').click();
+  await parent.locator('[data-slot="room-option"][data-device-name="Mom"]').click();
   await expect(nurseryCard).toBeVisible();
   await expect(parent.locator('audio')).toHaveCount(0);
-  const updateToast = parent.locator('[data-close-button]').first();
+  const updateToast = parent.getByTestId('toast-close').first();
   if (await updateToast.isVisible()) await updateToast.click();
   await bedroomCard.getByTestId('listen-toggle').click();
   await expect(bedroomCard.getByTestId('audio-status')).toHaveAttribute('data-status', 'live');
@@ -317,18 +317,18 @@ test('real baby + two parents: pairing, received audio packets, sound alert, net
   await expect(nurseryCard.getByTestId('listen-toggle')).toBeDisabled();
   await second.getByTestId('nav-settings').click();
   await second
-    .locator('[data-testid="device-row"][data-device-name="Mom"]')
+    .locator('[data-slot="device-row"][data-device-name="Mom"]')
     .getByTestId('device-remove')
     .click();
   await second.getByTestId('confirm-remove-device').click();
-  await expect(second.locator('[data-testid="device-row"][data-device-name="Mom"]')).toHaveCount(0);
+  await expect(second.locator('[data-slot="device-row"][data-device-name="Mom"]')).toHaveCount(0);
   await expect(parent.getByTestId('connection-status')).toHaveAttribute(
     'data-status',
     'accessRemoved',
   );
   await expect(parent.locator('audio')).toHaveCount(0);
-  await expect(parent.locator('[data-sonner-toast] [data-button]')).toBeVisible();
-  await parent.locator('[data-sonner-toast] [data-button]').click();
+  await expect(parent.getByTestId('toast-action')).toBeVisible();
+  await parent.getByTestId('toast-action').click();
   await expect.poll(() => parent.evaluate(() => (window as any).updateRequested)).toBe(true);
   await parent.reload();
   await expect(parent.getByTestId('connection-status')).toHaveAttribute(
@@ -383,7 +383,7 @@ test('real baby + two parents: pairing, received audio packets, sound alert, net
   await parent.getByTestId('close-dialog').click();
   await parent.getByTestId('nav-settings').click();
   await parent
-    .locator('[data-testid="device-row"][data-device-name="Bedroom"]')
+    .locator('[data-slot="device-row"][data-device-name="Bedroom"]')
     .getByTestId('device-remove')
     .click();
   await parent.getByTestId('confirm-remove-device').click();
@@ -485,7 +485,7 @@ test('first-run layout, keyboard dialog, invalid invite and denied microphone', 
   const retained = await page.request.post('/api/state', { data: previous });
   expect(retained.status()).toBe(200);
   await page.getByTestId('room-switcher').click();
-  await page.locator('[data-testid="room-option"][data-device-name="Permission test"]').click();
+  await page.locator('[data-slot="room-option"][data-device-name="Permission test"]').click();
   await expect(page.getByTestId('room-title')).toHaveAttribute('data-room-name', previous.roomName);
   await page.getByTestId('nav-settings').click();
   await page.getByTestId('rename-room-input').fill('Evening nursery');
@@ -496,12 +496,12 @@ test('first-run layout, keyboard dialog, invalid invite and denied microphone', 
   await page.getByTestId('room-switcher').click();
   await expect(
     page.locator(
-      '[data-testid="room-option"][data-room-name="Evening nursery"][data-device-name="Permission test"]',
+      '[data-slot="room-option"][data-room-name="Evening nursery"][data-device-name="Permission test"]',
     ),
   ).toBeVisible();
   await page
     .locator(
-      '[data-testid="room-option"][data-room-name="Caregiver handoff"][data-device-name="Caregiver"]',
+      '[data-slot="room-option"][data-room-name="Caregiver handoff"][data-device-name="Caregiver"]',
     )
     .click();
   await expect(page.getByTestId('room-title')).toHaveAttribute(
@@ -533,15 +533,15 @@ test('first-run layout, keyboard dialog, invalid invite and denied microphone', 
   await page.getByTestId('room-switcher').click();
   await page
     .locator(
-      '[data-testid="room-option"][data-room-name="Evening nursery"][data-device-name="Permission test"]',
+      '[data-slot="room-option"][data-room-name="Evening nursery"][data-device-name="Permission test"]',
     )
     .click();
   await expect(page.getByTestId('rooms-error')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('kueki-session'))).toBeNull();
-  await page.locator('[data-testid="forget-room"][data-room-name="Evening nursery"]').click();
+  await page.locator('[data-slot="forget-room"][data-room-name="Evening nursery"]').click();
   await page.getByTestId('confirm-forget-room').click();
   await expect(
-    page.locator('[data-testid="room-option"][data-room-name="Evening nursery"]'),
+    page.locator('[data-slot="room-option"][data-room-name="Evening nursery"]'),
   ).toHaveCount(0);
   await page.request.post('/api/leave', { data: manager });
   await context.close();

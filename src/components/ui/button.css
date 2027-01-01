@@ -1,4 +1,4 @@
-[data-ui='button'] {
+[data-component='button'] {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
@@ -19,18 +19,18 @@
   letter-spacing: -0.01em;
 }
 
-[data-ui='button'][data-size='small'] {
+[data-component='button'][data-size='small'] {
   min-height: 44px;
   padding: 9px 14px;
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
 }
 
-[data-ui='button'][data-full] {
+[data-component='button'][data-full] {
   width: 100%;
 }
 
-[data-ui='button'][data-variant='primary'] {
+[data-component='button'][data-variant='primary'] {
   --button-ink: white;
   --button-surface: linear-gradient(180deg, var(--primary-top), var(--primary));
   --button-shadow:
@@ -38,7 +38,7 @@
     var(--shadow-primary);
 }
 
-[data-ui='button'][data-variant='primary'][data-tone='danger'] {
+[data-component='button'][data-variant='primary'][data-tone='danger'] {
   --button-ink: var(--surface);
   --button-surface: linear-gradient(
     180deg,
@@ -50,36 +50,36 @@
     var(--shadow-1);
 }
 
-[data-ui='button'][data-variant='secondary'] {
+[data-component='button'][data-variant='secondary'] {
   --button-surface: var(--control);
   --button-shadow: 0 0 0 var(--hairline) var(--line-strong);
 }
 
-[data-ui='button'][data-variant='soft'] {
+[data-component='button'][data-variant='soft'] {
   --button-surface: var(--primary-soft);
   --button-shadow: 0 0 0 var(--hairline) var(--line);
 }
 
-[data-ui='button'][data-variant='quiet'] {
+[data-component='button'][data-variant='quiet'] {
   --button-ink: var(--muted);
   padding-inline: 10px;
 }
 
-[data-ui='button'][data-variant='quiet'][data-size='small'] {
+[data-component='button'][data-variant='quiet'][data-size='small'] {
   --button-ink: var(--ink);
   --button-surface: color-mix(in srgb, var(--ink) 6%, transparent);
   padding-inline: 14px;
 }
 
-[data-ui='button'][data-variant='quiet'][data-tone='danger'] {
+[data-component='button'][data-variant='quiet'][data-tone='danger'] {
   --button-ink: var(--danger);
 }
 
-[data-ui='button'][data-variant='quiet'][data-tone='danger'][data-size='small'] {
+[data-component='button'][data-variant='quiet'][data-tone='danger'][data-size='small'] {
   --button-surface: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 
-[data-ui='button'][data-variant='icon'] {
+[data-component='button'][data-variant='icon'] {
   --button-ink: var(--muted);
   width: 44px;
   height: 44px;
@@ -88,20 +88,20 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  [data-ui='button'][data-variant='primary'] {
+  [data-component='button'][data-variant='primary'] {
     --button-ink: #131822;
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  [data-ui='button'][data-variant='primary']:hover {
+  [data-component='button'][data-variant='primary']:hover {
     --button-surface: linear-gradient(180deg, var(--primary), var(--primary-hover));
     --button-shadow:
       0 1px 0 rgb(255 255 255 / 22%) inset,
       0 0 0 0.5px color-mix(in srgb, var(--primary) 70%, #000), 0 12px 26px rgb(64 89 132 / 28%);
   }
 
-  [data-ui='button'][data-variant='primary'][data-tone='danger']:hover {
+  [data-component='button'][data-variant='primary'][data-tone='danger']:hover {
     --button-surface: linear-gradient(
       180deg,
       var(--danger),
@@ -109,39 +109,39 @@
     );
   }
 
-  [data-ui='button'][data-variant='secondary']:hover {
+  [data-component='button'][data-variant='secondary']:hover {
     --button-surface: var(--control-hover);
     --button-shadow: 0 0 0 var(--hairline) var(--line-strong), var(--shadow-1);
   }
 
-  [data-ui='button'][data-variant='soft']:hover {
+  [data-component='button'][data-variant='soft']:hover {
     --button-surface: color-mix(in srgb, var(--primary-soft) 80%, var(--ink));
   }
 
-  [data-ui='button'][data-variant='quiet']:hover {
+  [data-component='button'][data-variant='quiet']:hover {
     --button-ink: var(--ink);
     --button-surface: color-mix(in srgb, var(--ink) 5%, transparent);
   }
 
-  [data-ui='button'][data-variant='quiet'][data-tone='danger']:hover {
+  [data-component='button'][data-variant='quiet'][data-tone='danger']:hover {
     --button-ink: var(--danger);
     --button-surface: color-mix(in srgb, var(--danger) 12%, transparent);
   }
 
-  [data-ui='button'][data-variant='icon']:hover {
+  [data-component='button'][data-variant='icon']:hover {
     --button-ink: var(--ink);
     --button-surface: color-mix(in srgb, var(--ink) 6%, transparent);
   }
 }
 
-[data-ui='button']:active:not(:disabled) {
+[data-component='button']:active:not(:disabled) {
   transform: scale(0.965);
   transition-duration: 90ms;
 }
 
 /* Reads as an inline link: for secondary paths that should not compete with the form's own
    choices. */
-[data-ui='button'][data-variant='link'] {
+[data-component='button'][data-variant='link'] {
   --button-ink: var(--muted);
   padding-inline: 0;
   text-decoration: underline;

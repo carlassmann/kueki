@@ -1,13 +1,13 @@
-import { translate } from './intl/standalone';
+import { translate, type Translate } from './intl/standalone';
 
 export function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : translate()('common.error.generic');
 }
-export function relativeTime(at: number) {
+export function relativeTime(at: number, t: Translate) {
   const seconds = Math.max(0, Math.round((Date.now() - at) / 1000));
   return seconds < 60
-    ? translate()('common.relative.seconds', { seconds })
-    : translate()('common.relative.minutes', { minutes: Math.floor(seconds / 60) });
+    ? t('common.relative.seconds', { seconds })
+    : t('common.relative.minutes', { minutes: Math.floor(seconds / 60) });
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat | Intl.RelativeTimeFormat>();
@@ -43,8 +43,7 @@ export function eventTime(at: number, locale: string) {
   ).format(at);
 }
 
-export function durationText(ms: number) {
-  const t = translate();
+export function durationText(ms: number, t: Translate) {
   if (ms === 0) return t('alerts.instant');
   if (ms < 60_000) return t('alerts.seconds', { seconds: String(ms / 1000) });
   if (ms === 60_000) return t('alerts.minute');

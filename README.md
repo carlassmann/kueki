@@ -2,7 +2,7 @@
 
 A baby monitor that runs in the browser. Two devices, one room. The phone in the nursery listens, the phone with you plays live audio and gets a push notification when the room gets loud.
 
-Kueki is a working prototype. Nothing is deployed yet.
+Kueki is a working prototype. See the [Cloudflare rollout checklist](docs/hosting.md#cloudflare) before merging changes to hosting.
 
 ## Why I built it
 
@@ -25,9 +25,19 @@ Kueki measures sustained sound, not whether a baby is crying. It is an extra pai
 
 ## How it works
 
-React, TanStack Router and TypeScript on the front end, built with Vite, scripted with Bun. One Cloudflare Worker serves both the app and the API. Each room is a Durable Object with SQLite storage holding its devices, WebSocket signaling, events and queued notifications, so state survives eviction and restarts.
+Effect UI renders the TypeScript app through BrowserHost. Vite builds it and Bun runs the scripts. Alchemy v2 declares the Cloudflare resources. One Cloudflare Worker serves both the app and the API. Each room is a Durable Object with SQLite storage holding its devices, WebSocket signaling, events and queued notifications, so state survives eviction and restarts.
 
 Live audio is WebRTC between the devices, with Cloudflare Realtime TURN as a relay when a network blocks a direct connection. No audio is recorded or stored anywhere. Push delivery goes through Apple, Google or Mozilla because the browser requires it.
+
+### How the UI works
+
+`src/main.ts` mounts Kueki with Effect UI's `BrowserHost`. The root tracks navigation, sessions, PWA updates and the live monitor. Browser history and service worker events arrive through subscriptions. `src/ui/model.ts` defines the shared state and messages, and `src/ui/update.ts` handles their transitions.
+
+`Welcome`, `ActivityScreen`, `DeviceRow` and `RenameField` own their local state. A child’s key determines how long its draft lives. Closing a device dialog discards that editor while the room name draft underneath stays intact. Registration must survive navigation, so `Welcome` emits `SubmittedRegistration` and the root runs the `Register` command from `src/setup.ts`.
+
+Views use Effect HTML builders and the kit's buttons, room popover and connection tooltip. Each view owns its DOM mounts. `src/features/room/media.ts` ties signaling, microphone capture, playback and wake locks to the room. Switching between Monitor, Activity and Settings keeps that mount alive. Switching rooms or roles disposes it.
+
+`src/wire.ts` defines the HTTP responses and socket frames shared by the app and Worker. The Worker runs Effect programs for requests, socket messages and alarms. Keep related SQLite writes inside the same synchronous Durable Object transaction.
 
 ## Run it locally
 
@@ -35,9 +45,10 @@ You need Bun, Node 22 or newer for Wrangler, and the local `work` process manage
 
 ```sh
 bun install
+work setup --tailscale
 bun run setup
 bun run build
-work up
+work up --tailscale
 ```
 
 Open http://localhost:4310/app, create a room, then open the invitation in a second browser profile and choose Baby there. Tabs in the same profile share one device identity.
@@ -77,14 +88,14 @@ only works under Miniflare cannot be signed off. It signs off the commit only if
 working tree still match what it tested, so every new commit needs another run. A failed run
 reports a red status instead. Do not call `gh signoff` yourself.
 
-Merging to `main` is what deploys, through Cloudflare's own build.
+Workers Builds still deploys `main` using Wrangler. Pause that trigger before transferring production to Alchemy. See [hosting](docs/hosting.md#cloudflare).
 
 ### The preview Worker
 
-`kueki-preview` is a second Worker, deployed from the `preview` environment in `wrangler.jsonc`:
+`alchemy.run.ts` maps `preview` to `kueki-preview` and `pr-N` to `kueki-pr-N`. CI deploys a preview and reports to GitHub. For local checks alone, run the four test commands above. To test an authorized preview:
 
 ```sh
-bunx wrangler deploy --env preview
+bunx alchemy deploy --stage preview
 KUEKI_E2E_ORIGIN=https://kueki-preview.assmann-568.workers.dev bunx playwright test
 ```
 

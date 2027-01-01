@@ -34,7 +34,7 @@ test('the keyboard does not leave a focused field underneath the update toast', 
   await page.getByTestId('create-room').click();
   await page.getByTestId('device-name').click();
   await page.evaluate(() => (window as unknown as { offerUpdate: () => void }).offerUpdate());
-  await expect(page.locator('[data-sonner-toast]')).toBeVisible();
+  await expect(page.locator('[data-slot="toast"]')).toBeVisible();
 
   // The on-screen keyboard shows up as a shorter viewport, which is what the app reacts to.
   await page.setViewportSize({ width: 390, height: 420 });
@@ -47,9 +47,9 @@ test('the keyboard does not leave a focused field underneath the update toast', 
     .not.toBe('0px');
 
   const placement = await page.evaluate(() => {
-    const input = document.querySelector('[data-testid="device-name"]')!;
+    const input = document.querySelector('[data-slot="device-name"]')!;
     const field = input.getBoundingClientRect();
-    const toasts = [...document.querySelectorAll('[data-sonner-toast]')].map((toast) =>
+    const toasts = [...document.querySelectorAll('[data-slot="toast"]')].map((toast) =>
       toast.getBoundingClientRect(),
     );
     const centre = document.elementFromPoint(field.x + field.width / 2, field.y + field.height / 2);

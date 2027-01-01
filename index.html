@@ -29,10 +29,15 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-192.png?v=2" />
+    <link rel="stylesheet" href="/src/splash.css" />
     <title>Kueki · A little peace of mind</title>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div data-slot="splash" aria-hidden="true">
+      <img src="/icon.svg" width="88" height="88" alt="" />
+      kueki
+    </div>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

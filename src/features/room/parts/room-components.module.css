@@ -1,0 +1,46 @@
+[data-slot='meter'] {
+  --meter-gap: 5px;
+  width: min(100%, calc(324px + 35 * var(--meter-gap)));
+  margin-inline: auto;
+  position: relative;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--meter-gap);
+  overflow: hidden;
+}
+
+[data-slot='meter'] span {
+  width: 6px;
+  min-width: 0;
+  max-width: 9px;
+  flex: 1;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  transition:
+    background-color 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out);
+}
+
+[data-slot='meter'] [data-lit] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mint) 78%, white), var(--mint));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--mint) 45%, transparent);
+}
+
+@media (max-width: 680px) {
+  [data-slot='meter'] {
+    --meter-gap: 4px;
+  }
+}
+
+.meterThreshold {
+  position: absolute;
+  left: var(--meter-threshold);
+  top: 2px;
+  bottom: 2px;
+  width: 2px;
+  background: color-mix(in srgb, var(--primary) 70%, transparent);
+  border-radius: 2px;
+  pointer-events: none;
+}

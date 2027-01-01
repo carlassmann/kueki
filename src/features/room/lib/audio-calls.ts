@@ -1,5 +1,4 @@
-import { request } from '../../../connection';
-import type { Session, Signal } from '../../../protocol';
+import type { Signal } from '../../../protocol';
 
 const CALL_TIMEOUT_MS = 15_000;
 const EARLY_CANDIDATE_TTL_MS = 30_000;
@@ -11,7 +10,7 @@ export type AudioStatus =
 
 type Call = {
   peer: RTCPeerConnection;
-  audio?: HTMLAudioElement;
+  audio?: HTMLAudioElement | undefined;
   target: string;
   callId: string;
   pendingCandidates: RTCIceCandidateInit[];
@@ -36,7 +35,7 @@ export class AudioCalls {
     private getStream: () => MediaStream | undefined,
     private audioContainer: HTMLDivElement,
     private onStatus: (status: AudioStatus, target?: string) => void,
-    private session: Session,
+    private loadIceServers: () => Promise<RTCIceServer[]>,
   ) {}
 
   async listen(target: string) {
@@ -121,7 +120,7 @@ export class AudioCalls {
   }
 
   private async configure() {
-    this.iceServers = (await request('ice', this.session)).iceServers;
+    this.iceServers = await this.loadIceServers();
   }
 
   private createCall(target: string, callId: string, listening: boolean) {

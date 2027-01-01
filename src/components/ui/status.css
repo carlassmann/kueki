@@ -1,4 +1,4 @@
-[data-ui='status'] {
+[data-component='status'] {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -6,7 +6,7 @@
   font-size: var(--text-sm);
 }
 
-[data-ui='status'] i {
+[data-component='status'] i {
   position: relative;
   width: 7px;
   height: 7px;
@@ -15,15 +15,15 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 15%, transparent);
 }
 
-[data-ui='status'][data-tone='good'] {
+[data-component='status'][data-tone='good'] {
   color: var(--mint);
 }
 
-[data-ui='status'][data-tone='warning'] {
+[data-component='status'][data-tone='warning'] {
   color: #9a6a37;
 }
 
-[data-ui='status'][data-tone='good'] i::after {
+[data-component='status'][data-tone='good'] i::after {
   content: '';
   position: absolute;
   inset: -3px;

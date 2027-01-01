@@ -89,10 +89,6 @@ body {
   background-attachment: fixed;
 }
 
-body:has(.application) {
-  overflow: hidden;
-}
-
 button,
 input,
 select,
@@ -192,27 +188,9 @@ button svg {
   pointer-events: none;
 }
 
-/* App chrome should feel like an app: long-pressing a label must not select text or
-   raise the iOS callout menu. The marketing landing page is deliberately excluded so
-   visitors can still quote it. Popovers and tooltips portal outside .application,
-   so they are listed separately. */
-.application,
-.rooms-popover,
-[data-ui='tooltip'] {
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-
-/* Selection back on where people genuinely copy text. Add `.selectable` to anything
-   else worth copying — an invitation link, a diagnostic value, an id. */
 input,
 textarea,
-[contenteditable]:not([contenteditable='false']),
-[data-ui='code'],
-[data-ui='notice'],
-.event,
-.selectable {
+[contenteditable]:not([contenteditable='false']) {
   user-select: text;
   -webkit-user-select: text;
   -webkit-touch-callout: default;
@@ -322,9 +300,10 @@ hr {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
-    scroll-behavior: auto;
-    transition: none;
-    animation: none;
+  *::after,
+  *::backdrop {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
   }
 }

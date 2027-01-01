@@ -1,0 +1,87 @@
+[data-slot='install-guide'] h2 {
+  max-width: 20ch;
+  font-size: var(--text-xl);
+}
+
+.installIntro {
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.installSteps {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.installSteps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+
+.installSteps li + li {
+  margin-top: 8px;
+}
+
+.installStepIcon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--primary);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
+}
+
+.installNote {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--mint);
+  background: var(--mint-soft);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.installRequired {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.installRequired p {
+  margin: 0;
+}
+
+[data-slot='install-nudge'] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-slot='install-nudge'] strong {
+  font-size: var(--text-md);
+}
+
+[data-slot='install-nudge'] span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.installNudgeActions {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}

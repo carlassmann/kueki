@@ -5,15 +5,15 @@ const SAMPLE_INTERVAL_MS = 100;
 const WAKE_RETRY_MS = 1_000;
 
 export class BabyAudio {
-  stream?: MediaStream;
+  stream?: MediaStream | undefined;
 
   private active = false;
-  private audioContext?: AudioContext;
+  private audioContext?: AudioContext | undefined;
   private detector = new NoiseDetector();
   private levelHold = new LevelHold();
   private generation = 0;
   private sampleTimer?: ReturnType<typeof setInterval>;
-  private wakeLock?: WakeLockSentinel;
+  private wakeLock?: WakeLockSentinel | undefined;
   private wakeLockPending = false;
 
   constructor(

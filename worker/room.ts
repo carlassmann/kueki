@@ -1,3 +1,5 @@
+import { Cause, Clock, Context, Effect, Layer, Schema } from 'effect';
+import { ClientFrame, Ice, Role } from '../src/wire';
 import { DurableObject } from 'cloudflare:workers';
 import { OFFLINE_MS, roomSettings, type RoomSettings, type Signal } from '../src/protocol';
 import {
@@ -13,7 +15,8 @@ import {
   readBody,
   cleanName,
   RequestError,
-  failure,
+  recover,
+  platform,
 } from './shared';
 import { validSubscription, sendPush } from './push';
 import { serverError, serverLocale, serverPush, type ServerPushKey } from './intl';
@@ -49,6 +52,22 @@ function alertPayload(event: Alert, locale: Locale) {
   };
 }
 
+class Notifications extends Context.Service<
+  Notifications,
+  {
+    deliver: (
+      subscription: Delivery['subscription'],
+      payload: Delivery['payload'],
+    ) => Effect.Effect<number, RequestError>;
+  }
+>()('kueki/Notifications') {
+  static live(env: Env) {
+    return Layer.succeed(this, {
+      deliver: (subscription, payload) => platform(() => sendPush(env, subscription, payload)),
+    });
+  }
+}
+const decodeFrame = Schema.decodeUnknownEffect(ClientFrame);
 export class Room extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -85,14 +104,14 @@ export class Room extends DurableObject<Env> {
       throw new RequestError('error.deviceExpired', 401);
     return device;
   }
-  async fetch(request: Request) {
+  fetch(request: Request) {
     let locale: Locale = 'en';
-    try {
+    const program = Effect.gen({ self: this }, function* () {
       const path = new URL(request.url).pathname;
       if (path === '/api/ws') {
-        return await this.openWebSocket(request);
+        return yield* platform(() => this.openWebSocket(request));
       }
-      const body = await readBody(request);
+      const body = yield* readBody(request);
       locale = serverLocale(body.locale);
       if (path === '/api/register') {
         return this.register(body);
@@ -105,12 +124,13 @@ export class Room extends DurableObject<Env> {
       if (path === '/api/state') return json(this.state());
       if (path === '/api/rename-room' || path === '/api/rename-device') {
         if (path === '/api/rename-room') {
-          if (device.role !== 'parent') throw new RequestError('error.renameRoom', 403);
+          if (device.role !== 'parent')
+            return yield* Effect.fail(new RequestError('error.renameRoom', 403));
           this.put('room', 'name', cleanName(body.name));
         } else {
           const target = this.get<Device>('device', body.target || device.id);
           if (!target || (target.id !== device.id && device.role !== 'parent'))
-            throw new RequestError('error.renameDevice', 403);
+            return yield* Effect.fail(new RequestError('error.renameDevice', 403));
           target.name = cleanName(body.name);
           this.put('device', target.id, target);
         }
@@ -128,18 +148,18 @@ export class Room extends DurableObject<Env> {
           this.removeDeviceResources(device.id);
         });
         this.closeDevice(device.id, 4008, 'Room inactive');
-        await this.schedule();
+        yield* platform(() => this.schedule());
         this.broadcast();
         return json({ ok: true });
       }
 
       if (path === '/api/reset-invitation' || path === '/api/remove-device') {
         if (path === '/api/reset-invitation' && device.role !== 'parent')
-          throw new RequestError('error.manageAccess', 403);
+          return yield* Effect.fail(new RequestError('error.manageAccess', 403));
         const target =
-          path === '/api/remove-device' ? this.get<Device>('device', body.target) : undefined;
+          path === '/api/remove-device' ? this.get<Device>('device', body.target ?? '') : undefined;
         if (path === '/api/remove-device' && (!target || target.id === device.id))
-          throw new RequestError('error.chooseOther');
+          return yield* Effect.fail(new RequestError('error.chooseOther'));
         const roomKey = this.ctx.id.toString() + '.' + key();
         this.ctx.storage.transactionSync(() => {
           this.put('room', 'invitation', roomKey);
@@ -150,36 +170,39 @@ export class Room extends DurableObject<Env> {
         });
         if (target) this.closeDevice(target.id, 4001, 'Access removed');
         this.broadcast();
-        await this.schedule();
+        yield* platform(() => this.schedule());
         return json({ roomKey });
       }
 
       if (path === '/api/room-settings') {
-        if (device.role !== 'parent') throw new RequestError('error.roomSettings', 403);
+        if (device.role !== 'parent')
+          return yield* Effect.fail(new RequestError('error.roomSettings', 403));
         this.put('room', 'settings', roomSettings(body.settings));
         this.broadcast();
-        await this.schedule();
+        yield* platform(() => this.schedule());
         return json({ ok: true });
       }
       if (path === '/api/sensitivity') {
-        const target = this.get<Device>('device', body.target);
+        const target = this.get<Device>('device', body.target ?? '');
         if (
           !target ||
           target.role !== 'baby' ||
           (device.role !== 'parent' && device.id !== target.id)
         )
-          throw new RequestError('error.babyUnavailable', 403);
-        if (![1, 2, 3].includes(body.sensitivity)) throw new RequestError('error.sensitivity');
+          return yield* Effect.fail(new RequestError('error.babyUnavailable', 403));
+        if (!body.sensitivity || ![1, 2, 3].includes(body.sensitivity))
+          return yield* Effect.fail(new RequestError('error.sensitivity'));
         target.sensitivity = body.sensitivity;
         this.put('device', target.id, target);
         this.broadcast();
         return json({ ok: true });
       }
       if (path === '/api/mute') {
-        const target = this.get<Device>('device', body.target);
+        const target = this.get<Device>('device', body.target ?? '');
         if (device.role !== 'parent' || !target || target.role !== 'baby')
-          throw new RequestError('error.babyUnavailable', 403);
-        if (typeof body.muted !== 'boolean') throw new RequestError('error.mute');
+          return yield* Effect.fail(new RequestError('error.babyUnavailable', 403));
+        if (typeof body.muted !== 'boolean')
+          return yield* Effect.fail(new RequestError('error.mute'));
         const muted = new Set(device.mutedBabies ?? []);
         if (body.muted) muted.add(target.id);
         else muted.delete(target.id);
@@ -189,37 +212,39 @@ export class Room extends DurableObject<Env> {
         return json({ ok: true });
       }
       if (path === '/api/clear-events') {
-        if (device.role !== 'parent') throw new RequestError('error.clearActivity', 403);
+        if (device.role !== 'parent')
+          return yield* Effect.fail(new RequestError('error.clearActivity', 403));
         this.ctx.storage.sql.exec("DELETE FROM records WHERE kind = 'event'");
-        await this.schedule();
+        yield* platform(() => this.schedule());
         this.broadcast();
         return json({ ok: true });
       }
 
-      if (path === '/api/ice') return json(await this.ice(device.id));
+      if (path === '/api/ice') return json(yield* platform(() => this.ice(device.id)));
       if (path === '/api/subscription') {
-        if (device.inactive) throw new RequestError('error.activateFirst', 409);
+        if (device.inactive)
+          return yield* Effect.fail(new RequestError('error.activateFirst', 409));
         if (device.role !== 'parent' || !validSubscription(body.subscription))
-          throw new RequestError('error.subscription');
+          return yield* Effect.fail(new RequestError('error.subscription'));
         device.subscription = body.subscription;
         this.put('device', device.id, device);
         return json({ ok: true });
       }
       if (path === '/api/test-push') {
         if (device.role !== 'parent' || !device.subscription)
-          throw new RequestError('error.enableFirst');
+          return yield* Effect.fail(new RequestError('error.enableFirst'));
         const translate = serverPush(locale);
-        const status = await sendPush(this.env, device.subscription, {
+        const status = yield* (yield* Notifications).deliver(device.subscription, {
           title: translate('push.test.title', {}),
           body: translate('push.test.body', {}),
           tag: 'kueki-test',
         });
-        if (status < 200 || status >= 300) throw pushDeliveryError(status);
+        if (status < 200 || status >= 300) return yield* Effect.fail(pushDeliveryError(status));
         return json({ ok: true });
       }
       if (path === '/api/role' || path === '/api/leave') {
-        if (path === '/api/role' && !['baby', 'parent'].includes(body.role))
-          throw new RequestError('error.role');
+        if (path === '/api/role' && !Schema.is(Role)(body.role))
+          return yield* Effect.fail(new RequestError('error.role'));
         this.ctx.storage.transactionSync(() => {
           this.heartbeat(device, false, 0);
           if (path === '/api/leave') this.remove('device', device.id);
@@ -228,14 +253,18 @@ export class Room extends DurableObject<Env> {
           this.removeDeviceResources(device.id);
         });
         this.closeDevice(device.id, 4000, 'Device changed');
-        await this.schedule();
+        yield* platform(() => this.schedule());
         this.broadcast();
         return json({ ok: true });
       }
-      throw new RequestError('error.notFound', 404);
-    } catch (error) {
-      return failure(error, locale);
-    }
+      return yield* Effect.fail(new RequestError('error.notFound', 404));
+    });
+    return Effect.runPromise(
+      program.pipe(
+        Effect.provide(Notifications.live(this.env)),
+        Effect.catchCause((cause) => recover(cause, locale)),
+      ),
+    );
   }
 
   private async openWebSocket(request: Request) {
@@ -266,7 +295,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private register(body: RequestBody) {
-    if (!['baby', 'parent'].includes(body.role)) {
+    if (!Schema.is(Role)(body.role)) {
       throw new RequestError('error.chooseRole');
     }
 
@@ -425,9 +454,9 @@ export class Room extends DurableObject<Env> {
         this.close(socket, code, reason);
     }
   }
-  async webSocketMessage(socket: WebSocket, raw: string | ArrayBuffer) {
+  webSocketMessage(socket: WebSocket, raw: string | ArrayBuffer) {
     let locale: Locale = 'en';
-    try {
+    const program = Effect.gen({ self: this }, function* () {
       const session = socket.deserializeAttachment() as SocketSession;
       if (session.revoked) return;
       const now = Date.now();
@@ -450,11 +479,12 @@ export class Room extends DurableObject<Env> {
         this.close(socket, 1008, 'Too many messages');
         return;
       }
-      const message = JSON.parse(raw);
+      const message = yield* decodeFrame(raw);
       const device = this.authenticate(session.deviceId || message.deviceId, message.token);
       locale = device.locale ?? serverLocale(message.locale);
       if (!session.deviceId) {
-        if (message.type !== 'hello') throw new RequestError('error.authenticateFirst');
+        if (message.type !== 'hello')
+          return yield* Effect.fail(new RequestError('error.authenticateFirst'));
         this.closeDevice(device.id, 4009, 'Device open in another tab', socket);
         session.deviceId = device.id;
         this.ctx.storage.transactionSync(() => {
@@ -473,23 +503,31 @@ export class Room extends DurableObject<Env> {
       }
       session.lastMessageAt = now;
       socket.serializeAttachment(session);
-      await this.schedule();
+      yield* platform(() => this.schedule());
       this.broadcast();
-    } catch (error) {
-      const translate = serverError(locale);
-      this.send(
-        socket,
-        JSON.stringify({
-          type: 'error',
-          message:
-            error instanceof RequestError
-              ? translate(error.key)
-              : translate('error.connectionProblem'),
-        }),
-      );
-      if (error instanceof RequestError && error.status === 401)
-        this.close(socket, 4001, 'Session expired');
-    }
+    });
+    return Effect.runPromise(
+      program.pipe(
+        Effect.catchCause((cause) =>
+          Effect.sync(() => {
+            const error = Cause.squash(cause);
+            const translate = serverError(locale);
+            this.send(
+              socket,
+              JSON.stringify({
+                type: 'error',
+                message:
+                  error instanceof RequestError
+                    ? translate(error.key)
+                    : translate('error.connectionProblem'),
+              }),
+            );
+            if (error instanceof RequestError && error.status === 401)
+              this.close(socket, 4001, 'Session expired');
+          }),
+        ),
+      ),
+    );
   }
   async webSocketClose(socket: WebSocket, code: number, reason: string) {
     this.close(socket, [1005, 1006, 1015].includes(code) ? 1000 : code, reason);
@@ -531,7 +569,8 @@ export class Room extends DurableObject<Env> {
   private settings(): RoomSettings {
     const stored = roomSettings(this.get<Partial<RoomSettings>>('room', 'settings'));
     const configured = Number(this.env.OFFLINE_ALERT_MS);
-    if (Number.isFinite(configured) && configured > 0) stored.offlineAlertMs = configured;
+    if (Number.isFinite(configured) && configured > 0)
+      return { ...stored, offlineAlertMs: configured };
     return stored;
   }
   private async schedule() {
@@ -560,48 +599,54 @@ export class Room extends DurableObject<Env> {
     const existing = await this.ctx.storage.getAlarm();
     if (existing === null || next < existing) await this.ctx.storage.setAlarm(next);
   }
-  async alarm() {
-    const now = Date.now();
-    this.ctx.storage.transactionSync(() => {
-      for (const device of this.all<Device>('device')) {
-        if (
-          device.role === 'baby' &&
-          device.lastSeen > 0 &&
-          !device.offlineNotified &&
-          now - device.lastSeen > this.settings().offlineAlertMs
-        ) {
-          device.offlineNotified = true;
-          device.monitoring = false;
-          device.level = 0;
-          this.put('device', device.id, device);
-          this.alert(device, 'offline');
-        }
-      }
-      const retentionMs = this.settings().retentionMs;
-      for (const event of this.all<Alert>('event'))
-        if (now - event.at >= retentionMs) this.remove('event', event.id);
-    });
-    for (const socket of this.ctx.getWebSockets()) {
-      const session = socket.deserializeAttachment() as SocketSession;
-      if (now - session.lastMessageAt > (session.deviceId ? OFFLINE_MS : AUTHENTICATION_TIMEOUT_MS))
-        this.close(socket, 1008, 'Heartbeat expired');
-    }
-    this.broadcast();
-    await Promise.all(
-      this.all<Delivery>('delivery')
-        .filter((job) => job.nextAt <= now)
-        .map(async (job) => {
-          const device = this.get<Device>('device', job.deviceId);
+  alarm() {
+    const program = Effect.gen({ self: this }, function* () {
+      const notifications = yield* Notifications;
+      const now = yield* Clock.currentTimeMillis;
+      this.ctx.storage.transactionSync(() => {
+        for (const device of this.all<Device>('device')) {
           if (
-            now >= job.expires ||
-            !device?.subscription ||
-            JSON.stringify(device.subscription) !== JSON.stringify(job.subscription)
+            device.role === 'baby' &&
+            device.lastSeen > 0 &&
+            !device.offlineNotified &&
+            now - device.lastSeen > this.settings().offlineAlertMs
           ) {
-            this.remove('delivery', job.id);
-            return;
+            device.offlineNotified = true;
+            device.monitoring = false;
+            device.level = 0;
+            this.put('device', device.id, device);
+            this.alert(device, 'offline');
           }
-          try {
-            const status = await sendPush(this.env, job.subscription, job.payload);
+        }
+        const retentionMs = this.settings().retentionMs;
+        for (const event of this.all<Alert>('event'))
+          if (now - event.at >= retentionMs) this.remove('event', event.id);
+      });
+      for (const socket of this.ctx.getWebSockets()) {
+        const session = socket.deserializeAttachment() as SocketSession;
+        if (
+          now - session.lastMessageAt >
+          (session.deviceId ? OFFLINE_MS : AUTHENTICATION_TIMEOUT_MS)
+        )
+          this.close(socket, 1008, 'Heartbeat expired');
+      }
+      this.broadcast();
+      yield* Effect.forEach(
+        this.all<Delivery>('delivery').filter((job) => job.nextAt <= now),
+        (job) =>
+          Effect.gen({ self: this }, function* () {
+            const device = this.get<Device>('device', job.deviceId);
+            if (
+              now >= job.expires ||
+              !device?.subscription ||
+              JSON.stringify(device.subscription) !== JSON.stringify(job.subscription)
+            ) {
+              this.remove('delivery', job.id);
+              return;
+            }
+            const status = yield* notifications
+              .deliver(job.subscription, job.payload)
+              .pipe(Effect.catch(() => Effect.succeed(0)));
             if ((status >= 200 && status < 300) || status === 404 || status === 410) {
               this.remove('delivery', job.id);
               const current = this.get<Device>('device', job.deviceId);
@@ -616,21 +661,18 @@ export class Room extends DurableObject<Env> {
               return;
             }
             console.error('Push service rejected delivery', status);
-          } catch (error) {
-            console.error(
-              'Push delivery unavailable; retrying',
-              error instanceof Error ? error.message : 'Unknown failure',
+            job.attempts++;
+            job.nextAt = Math.min(
+              job.expires,
+              Date.now() + Math.min(2000 * 2 ** job.attempts, 20000),
             );
-          }
-          job.attempts++;
-          job.nextAt = Math.min(
-            job.expires,
-            Date.now() + Math.min(2000 * 2 ** job.attempts, 20000),
-          );
-          this.put('delivery', job.id, job);
-        }),
-    );
-    await this.schedule();
+            this.put('delivery', job.id, job);
+          }),
+        { concurrency: 'unbounded', discard: true },
+      );
+      yield* platform(() => this.schedule());
+    });
+    return Effect.runPromise(program.pipe(Effect.provide(Notifications.live(this.env))));
   }
   private async ice(deviceId: string) {
     if (!this.env.TURN_KEY_ID || !this.env.TURN_KEY_API_TOKEN)
@@ -652,8 +694,8 @@ export class Room extends DurableObject<Env> {
       },
     );
     if (!response.ok) throw new RequestError('error.relayUnavailable', 502);
-    const result = (await response.json()) as { iceServers: RTCIceServer[] };
-    if (!Array.isArray(result.iceServers)) throw new RequestError('error.relayConfig', 502);
+    const result = await Schema.decodeUnknownPromise(Ice)(await response.json()).catch(() => null);
+    if (!result) throw new RequestError('error.relayConfig', 502);
     const iceServers = result.iceServers.map((server) => ({
       ...server,
       urls: (Array.isArray(server.urls) ? server.urls : [server.urls]).filter(

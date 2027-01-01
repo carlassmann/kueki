@@ -1,16 +1,45 @@
 import type { Session } from './protocol';
+import { Option, Schema } from 'effect';
+import { Role, RoomId } from './wire';
+
+// The UI and its messages only need the labels and invitation, never a device token.
+export const RoomInfo = Schema.Struct({
+  deviceId: Schema.String,
+  roomId: RoomId,
+  role: Role,
+  name: Schema.String,
+  roomName: Schema.String,
+  roomKey: Schema.String,
+});
+export type RoomInfo = typeof RoomInfo.Type;
+export function roomInfo({ deviceId, roomId, role, name, roomName, roomKey }: Session): RoomInfo {
+  return { deviceId, roomId, role, name, roomName, roomKey };
+}
+
+export function credentials(room: RoomInfo) {
+  return readRooms().find(
+    (saved) => saved.deviceId === room.deviceId && saved.roomId === room.roomId,
+  )?.token;
+}
 
 const ACTIVE_SESSION_KEY = 'kueki-session';
 const SAVED_ROOMS_KEY = 'kueki-rooms';
 
-function isSession(value: unknown): value is Session {
-  const session = value as Session | null;
-  return (
-    !!session?.token &&
-    !!session.deviceId &&
-    /^[a-f0-9]{64}$/.test(session.roomId || '') &&
-    ['baby', 'parent'].includes(session.role)
-  );
+// Older sessions can authenticate before the first snapshot fills in their labels.
+const stored = Schema.decodeUnknownOption(
+  Schema.Struct({
+    token: Schema.NonEmptyString,
+    deviceId: Schema.NonEmptyString,
+    role: Role,
+    roomId: RoomId,
+    name: Schema.optionalKey(Schema.String),
+    roomName: Schema.optionalKey(Schema.String),
+    roomKey: Schema.optionalKey(Schema.String),
+  }),
+);
+function toSession(value: unknown): Session | null {
+  const result = stored(value);
+  return Option.isSome(result) ? { name: '', roomName: '', roomKey: '', ...result.value } : null;
 }
 
 function readStoredJson(key: string): unknown {
@@ -22,13 +51,12 @@ function readStoredJson(key: string): unknown {
 }
 
 export function readSession(): Session | null {
-  const value = readStoredJson(ACTIVE_SESSION_KEY);
-  return isSession(value) ? value : null;
+  return toSession(readStoredJson(ACTIVE_SESSION_KEY));
 }
 
 export function readRooms(): Session[] {
   const value = readStoredJson(SAVED_ROOMS_KEY);
-  let rooms = Array.isArray(value) ? value.filter(isSession) : [];
+  let rooms = Array.isArray(value) ? value.map(toSession).filter((room) => room !== null) : [];
   const active = readSession();
   if (active) rooms = [...rooms.filter((room) => room.roomId !== active.roomId), active];
   return rooms;

@@ -1,7 +1,0 @@
-.invitation-camera {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: var(--radius);
-  background: #000;
-}
