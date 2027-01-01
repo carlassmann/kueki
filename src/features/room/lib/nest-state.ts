@@ -1,6 +1,6 @@
 import type { PublicDevice } from '../../../protocol';
 import { SENSITIVITY_THRESHOLDS } from '../../../noise';
-import type { useIntl } from '../../../intl/setup';
+import type { Translate } from '../../../intl/standalone';
 
 /** How long a recorded sound counts as recent: the noise alert shows this long, and the nest stays
     in its "sound" state for the same window so the two agree instead of the summary flipping back
@@ -21,7 +21,7 @@ export function isHearingSound(device: PublicDevice, now: number) {
 export function describeNest(
   babies: PublicDevice[],
   connected: boolean,
-  t: ReturnType<typeof useIntl>,
+  t: Translate,
   now = Date.now(),
 ) {
   const watched = babies.filter((device) => device.online && device.monitoring);
@@ -73,7 +73,7 @@ export function describeNest(
   return { state, title, detail, mascot, hearing } as const;
 }
 
-function soundDetail(noisy: PublicDevice[], t: ReturnType<typeof useIntl>) {
+function soundDetail(noisy: PublicDevice[], t: Translate) {
   return noisy.length === 1
     ? t('nest.soundDetail', { name: noisy[0]!.name })
     : t('nest.soundDetailMany', { names: noisy.map((device) => device.name).join(', ') });
@@ -92,7 +92,7 @@ export function describeBaby(
     level: number;
     sensitivity: number;
   },
-  t: ReturnType<typeof useIntl>,
+  t: Translate,
 ) {
   const sound = active && level >= SENSITIVITY_THRESHOLDS[sensitivity - 1]!;
   const state = !active ? 'ready' : connected ? 'monitoring' : 'local';

@@ -31,9 +31,9 @@ for (const viewport of [
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
     await page.evaluate(() => (window as unknown as { offerUpdate: () => void }).offerUpdate());
 
-    const toast = page.locator('[data-sonner-toast]', { hasText: 'Kueki update available' });
-    const update = toast.locator('[data-button]');
-    const close = toast.locator('[data-close-button]');
+    const toast = page.locator('[data-slot="toast"]', { hasText: 'Kueki update available' });
+    const update = toast.getByTestId('toast-action');
+    const close = toast.getByTestId('toast-close');
     await expect(update).toBeVisible();
     await expect(close).toBeVisible();
 

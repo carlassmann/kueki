@@ -1,0 +1,26 @@
+.renameField {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.renameField label {
+  min-width: 140px;
+  flex: 1;
+  margin: 0;
+}
+
+.renameActions {
+  display: flex;
+  gap: 6px;
+}
+
+.renameActions [data-component='button'] {
+  min-height: 52px;
+}
+
+.renameField [data-component='notice'] {
+  width: 100%;
+  margin: 4px 0 0;
+}

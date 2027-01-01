@@ -17,14 +17,18 @@ test('WebKit mobile setup, microphone start, saved role, and narrow layout', asy
     true,
   );
   expect(
-    await page.locator('.app-onboarding').evaluate((el) => el.scrollHeight <= el.clientHeight),
+    await page
+      .locator('[data-mode="onboarding"]')
+      .evaluate((el) => el.scrollHeight <= el.clientHeight),
   ).toBe(true);
   await page.getByTestId('create-room').click();
   await page.setViewportSize({ width: 375, height: 420 });
   await page.getByTestId('device-name').fill('Small screen');
   await page.getByTestId('submit-room').scrollIntoViewIfNeeded();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  expect(await page.locator('.topbar').evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+  expect(
+    await page.locator('[data-slot="topbar"]').evaluate((el) => el.getBoundingClientRect().top),
+  ).toBe(0);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.getByTestId('role-baby').click();
   await page.getByTestId('device-name').fill('WebKit nursery');
@@ -42,7 +46,7 @@ test('WebKit mobile setup, microphone start, saved role, and narrow layout', asy
     (element) => element.getBoundingClientRect().bottom,
   );
   const navigationTop = await page
-    .locator('.room-navigation')
+    .locator('[data-slot="room-navigation"]')
     .evaluate((element) => element.getBoundingClientRect().top);
   expect(settingBottom).toBeLessThan(navigationTop);
   await page.screenshot({ path: 'artifacts/baby-webkit-mobile.png', fullPage: true });

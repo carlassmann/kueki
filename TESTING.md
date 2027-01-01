@@ -4,12 +4,16 @@ The backend now runs on Cloudflare Workers and one SQLite-backed Durable Object 
 
 ## Automated checks
 
+The Effect migration passed the local Chromium and WebKit suite. Tests used synthetic media, local workerd storage and simulated push and TURN endpoints. The physical-device notes below predate this change. Cloud adoption and relay behavior on real networks remain unverified.
+
+To check an upgrade, save the previous revision's `bun run build:worker` output outside `.worker-build`. Build the current Worker and run `node --experimental-strip-types tests/upgrade.ts /path/to/previous/index.js`. This starts workerd three times against one temporary SQLite directory. The old Worker registers a baby and parent, changes sensitivity and rotates the invitation. The new Worker opens that room and adds a second parent. The old Worker then authenticates the new device. The migration check used `9475234` as the previous revision.
+
 - TypeScript checks the browser and Worker separately.
 - Vite builds the PWA; Wrangler dry-run bundles the actual Worker without deployment.
 - The Bun noise-detector test covers sustained sound, silence reset, and cooldown.
 - The Node/Miniflare integration test uses actual workerd and SQLite storage. It checks room isolation, device authentication, signaling, push destination validation, encrypted push request generation, temporary TURN credentials, retries, invalid subscriptions, persisted rooms, missing-heartbeat alarms across runtime restart, socket metadata after hibernation, nine-device rooms, sensitivity authorization and persistence, and activity reset authorization.
 - External push and TURN HTTP responses are mocked in the integration test. No paid provider traffic is generated.
-- Six Playwright tests cover HTTPS authentication, baby and two parent clients, received WebRTC audio energy, sound alerts, network loss and recovery, role changes, microphone denial, offline PWA reload, browser push event handling, HTTP authorization, and WebKit mobile layout. The Chromium room lifecycle also checks simultaneous playback from two babies, independent stop controls, parent wake-lock reacquisition using a simulated OS sentinel, shared sensitivity changes from both parents, saved sensitivity, and dark/dim appearance.
+- Playwright covers HTTPS authentication, baby and two parent clients, received WebRTC audio energy, sound alerts, network loss and recovery, role changes, microphone denial, offline PWA reload, browser push event handling, HTTP authorization, and WebKit mobile layout. The Chromium room lifecycle also checks simultaneous playback from two babies, independent stop controls, parent wake-lock reacquisition using a simulated OS sentinel, shared sensitivity changes from both parents, saved sensitivity, and dark/dim appearance.
 
 The local runtime caught two compatibility issues during this migration: forcing Wrangler's CLI onto Bun stalled requests, and Workers rejected fetch's redirect-error mode. Wrangler now uses its supported Node launcher; push fetches use manual redirect handling so credentials are never forwarded to redirected hosts.
 
@@ -90,7 +94,7 @@ No real relayed audio, production push delivery, native install, physical-phone 
 
 ## Navigation and update UI, September 9, 2026
 
-TanStack Router now owns the monitor, activity, settings, and setup routes. The shared room layout keeps microphone capture, WebSockets, and audio playback mounted while route content changes. The six-test Chromium/WebKit suite passed in 37.1 seconds after the changes. The multi-device lifecycle verifies browser Back/Forward while receiving audio, URL changes, settings reloads, legacy invitation handoff, and existing removal/reconnect behavior.
+The Effect UI model tracks monitor, activity, settings, and setup routes. The shared room layout keeps microphone capture, WebSockets, and audio playback mounted while route content changes. The six-test Chromium/WebKit suite passed in 37.1 seconds after the changes. The multi-device lifecycle verifies browser Back/Forward while receiving audio, URL changes, settings reloads, legacy invitation handoff, and existing removal/reconnect behavior.
 
 The same lifecycle supplies a synthetic waiting-worker event to verify that the update toast offers no Update action during live listening, allows dismissal, and offers activation after playback stops. This tests the update guard, not a real browser update download. Separately, the in-app browser received and activated an actual new service worker through the toast; the room survived the reload. The toast sits above the mobile dock and does not cover desktop navigation.
 

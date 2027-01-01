@@ -1,0 +1,77 @@
+.room {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Only groups the room so the night view can make all of it inert at once; layout stays flat. */
+[data-slot='room-body'] {
+  display: contents;
+}
+
+[data-slot='room-scroll'] {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  /* The toast stack reports its height, so the last control can always scroll out from under it. */
+  padding-bottom: calc(48px + env(safe-area-inset-bottom) + var(--bottom-overlay, 0px));
+}
+
+/* Touch devices scroll with a gesture; a desktop-style scrollbar only adds a grey stripe. */
+@media (pointer: coarse) {
+  [data-slot='room-scroll'] {
+    scrollbar-width: none;
+  }
+  [data-slot='room-scroll']::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+[data-slot='room-content'] {
+  width: var(--app-content-width);
+  margin-inline: auto;
+  position: relative;
+}
+
+/* The notice takes space above the scroll area instead of covering it. */
+.roomAlerts {
+  flex: none;
+  width: min(calc(100% - 32px), 760px);
+  max-height: 30vh;
+  margin-inline: auto;
+  overflow-y: auto;
+}
+
+.roomAlerts [data-component='notice'] {
+  margin: 8px 0;
+}
+
+.roomGrid {
+  width: min(100%, 760px);
+  margin: 18px auto 0;
+}
+
+.roomGrid > * + * {
+  margin-top: 14px;
+}
+
+@media (max-width: 860px) {
+  [data-slot='room-scroll'] {
+    padding-bottom: calc(106px + env(safe-area-inset-bottom) + var(--bottom-overlay, 0px));
+    scroll-padding-bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 680px) {
+  .roomGrid {
+    margin-top: 8px;
+  }
+}
+
+/* This notice carries a button, which reads best level with the message. */
+.roomAlerts [data-slot='wake-lock-notice'][data-state='tap'] {
+  align-items: center;
+}

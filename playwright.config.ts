@@ -27,6 +27,7 @@ export default defineConfig({
   expect: { timeout: 10000 },
   reporter: 'list',
   use: {
+    testIdAttribute: 'data-slot',
     baseURL: appOrigin,
     locale: 'en-US',
     trace: 'retain-on-failure',

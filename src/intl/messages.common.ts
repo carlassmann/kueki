@@ -13,6 +13,7 @@ const baseCommonMessages = messages({
   'common.copyUnavailable': 'Copy is unavailable. Select and copy the invitation code below.',
   'common.dismissError': 'Dismiss error',
   'common.closeDialog': 'Close dialog',
+  'common.dismissNotice': 'Dismiss notice',
   'common.audioLevel': 'Audio level',
 
   'role.baby': 'Baby',
@@ -61,6 +62,7 @@ const deCommonMessages = translate(baseCommonMessages, {
     'Kopieren ist nicht möglich. Markiere den Einladungscode unten und kopiere ihn.',
   'common.dismissError': 'Fehler schließen',
   'common.closeDialog': 'Dialog schließen',
+  'common.dismissNotice': 'Hinweis schließen',
   'common.audioLevel': 'Audiolautstärke',
 
   'role.baby': 'Baby',

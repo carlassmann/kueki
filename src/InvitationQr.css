@@ -1,10 +1,10 @@
-.invitation-qr {
+[data-slot='invitation-qr'] {
   display: grid;
   justify-items: center;
   gap: 12px;
 }
 
-.invitation-qr img {
+[data-slot='invitation-qr'] img {
   width: 224px;
   max-width: 100%;
   height: auto;

@@ -1,0 +1,164 @@
+[data-slot='kueki-root'] {
+  display: contents;
+}
+
+body:has([data-slot='app-shell'][data-mode='app']) {
+  overflow: hidden;
+}
+
+[data-slot='app-shell'] {
+  isolation: isolate;
+  width: min(100% - 64px, 1180px);
+  margin: 0 auto;
+  padding-top: env(safe-area-inset-top);
+}
+
+[data-slot='topbar'] {
+  min-height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+/* The product name stays whole; a long room name in the switcher truncates instead. */
+[data-slot='brand'] {
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: Fredoka, sans-serif;
+  font-size: var(--text-3xl);
+  font-weight: 500;
+  letter-spacing: -0.06em;
+}
+
+[data-slot='brand'] img {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+.shellActions {
+  min-width: 0;
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer {
+  min-height: 62px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+  border-top: var(--hairline) solid var(--line);
+  color: var(--muted);
+}
+
+.footer nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.footer button,
+.footer a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font-size: var(--text-sm);
+}
+
+.footer a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+.footerActions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+[data-slot='app-shell'][data-mode='app'] {
+  --app-content-width: min(100% - 64px, 1056px);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  position: fixed;
+  inset: var(--visual-viewport-top, 0) 0 auto;
+  width: 100%;
+  height: var(--visual-viewport-height, 100dvh);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: env(safe-area-inset-top) 0 0;
+}
+
+[data-mode='app'] > [data-slot='topbar'] {
+  width: var(--app-content-width);
+  margin-inline: auto;
+  flex-shrink: 0;
+  min-height: 72px;
+}
+
+[data-mode='app'] [data-slot='brand'] {
+  font-size: var(--text-2xl);
+}
+
+[data-mode='app'] [data-slot='brand'] img {
+  width: 28px;
+  height: 28px;
+}
+
+@media (max-width: 860px) {
+  [data-slot='app-shell'] {
+    width: min(100% - 40px, 1180px);
+  }
+  [data-slot='app-shell'][data-mode='app'] {
+    --app-content-width: calc(100% - 32px);
+  }
+}
+
+@media (max-width: 680px) {
+  [data-slot='app-shell'] {
+    width: calc(100% - 32px);
+  }
+  [data-slot='topbar'] {
+    min-height: 72px;
+  }
+  /* The wordmark is a logo, not text, so it keeps its own size outside the type scale. */
+  [data-slot='brand'] {
+    font-size: 34px;
+  }
+  [data-slot='brand'] img {
+    width: 30px;
+    height: 30px;
+  }
+  [data-slot='topbar'] [data-variant='quiet'] span {
+    display: none;
+  }
+  .footer {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 390px) {
+  [data-slot='app-shell'] {
+    width: calc(100% - 24px);
+  }
+  [data-slot='topbar'] {
+    gap: 12px;
+  }
+}

@@ -1,14 +1,13 @@
 import { HEARTBEAT_MS, OFFLINE_MS, type ServerMessage, type Session } from './protocol';
 import { readLocale } from './intl/locale';
 import { translate } from './intl/standalone';
+import { Option, Context, Effect, Layer, Schema } from 'effect';
+import { responses, ServerFrame } from './wire';
+import { credentials, type RoomInfo } from './sessions';
 
-export type ConnectionStatus =
-  | 'Connecting'
-  | 'Connected'
-  | 'Connection lost'
-  | 'Access removed'
-  | 'Room inactive'
-  | 'Open in another tab';
+const decodeFrame = Schema.decodeUnknownOption(ServerFrame);
+
+export type ConnectionStatus = typeof import('./ui/model').Connection.Type;
 
 const TERMINAL_CLOSE_STATUSES: Partial<Record<number, ConnectionStatus>> = {
   4001: 'Access removed',
@@ -53,7 +52,11 @@ export class RoomConnection {
         }),
       );
     socket.onmessage = (event) => {
-      const message: ServerMessage = JSON.parse(event.data);
+      const message = Option.getOrUndefined(decodeFrame(event.data));
+      if (!message) {
+        socket.close(4000, 'Invalid server message');
+        return;
+      }
       if (message.type === 'ready') {
         this.ready = true;
         this.attempt = 0;
@@ -98,7 +101,7 @@ export class RoomConnection {
       } else this.send({ type: 'heartbeat', ...this.heartbeat() });
     }, HEARTBEAT_MS);
   }
-  send(message: object) {
+  send(message: Exclude<typeof import('./wire').ClientFrame.Type, { type: 'hello' }>) {
     if (!this.ready || this.socket?.readyState !== WebSocket.OPEN) return false;
     this.socket.send(JSON.stringify({ ...message, token: this.session.token }));
     return true;
@@ -124,15 +127,58 @@ export class ApiError extends Error {
     this.name = 'ApiError';
   }
 }
-export async function request(path: string, body: object) {
-  const response = await fetch(`/api/${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...body, locale: readLocale() }),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+type Endpoint = keyof typeof responses;
+type Inputs = {
+  register: { name: string; role: Session['role']; roomKey?: string; roomName?: string };
+  'rename-device': RoomInfo & { target?: string };
+  'room-settings': RoomInfo & { settings: import('./protocol').RoomSettings };
+  'remove-device': RoomInfo & { target: string };
+  'reset-invitation': RoomInfo & { target?: undefined };
+  subscription: RoomInfo & { subscription: PushSubscriptionJSON };
+  sensitivity: RoomInfo & { target: string; sensitivity: number };
+  mute: RoomInfo & { target: string; muted: boolean };
+};
+type Body<K extends Endpoint> = K extends keyof Inputs ? Inputs[K] : RoomInfo;
+type Result<K extends Endpoint> = (typeof responses)[K]['Type'];
+const failure = Schema.decodeUnknownOption(Schema.Struct({ error: Schema.String }));
+export class MonitorApi extends Context.Service<
+  MonitorApi,
+  {
+    request: <K extends Endpoint>(path: K, body: Body<K>) => Effect.Effect<Result<K>, ApiError>;
+  }
+>()('kueki/MonitorApi') {
+  static readonly live = Layer.succeed(this, {
+    request: <K extends Endpoint>(path: K, body: Body<K>) =>
+      Effect.gen(function* () {
+        const unavailable = () => new ApiError(translate()('common.error.connection'), 0);
+        const token = 'deviceId' in body ? credentials(body) : undefined;
+        if ('deviceId' in body && !token)
+          return yield* Effect.fail(new ApiError(translate()('app.accessRemoved'), 401));
+        const response = yield* Effect.tryPromise({
+          try: (signal) =>
+            fetch(`/api/${path}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ ...body, token, locale: readLocale() }),
+              signal: AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
+            }),
+          catch: unavailable,
+        });
+        const result: unknown = yield* Effect.tryPromise({
+          try: () => response.json(),
+          catch: unavailable,
+        });
+        if (!response.ok)
+          return yield* Effect.fail(
+            new ApiError(
+              Option.getOrUndefined(failure(result))?.error ||
+                translate()('common.error.connection'),
+              response.status,
+            ),
+          );
+        return yield* Schema.decodeUnknownEffect(
+          responses[path] as Schema.Codec<Result<K>, unknown>,
+        )(result).pipe(Effect.mapError(unavailable));
+      }),
   });
-  const result = await response.json();
-  if (!response.ok)
-    throw new ApiError(result.error || translate()('common.error.connection'), response.status);
-  return result;
 }

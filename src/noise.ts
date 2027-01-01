@@ -23,7 +23,7 @@ export class LevelHold {
 
 export class NoiseDetector {
   private lastAlert = -Infinity;
-  private loudSince?: number;
+  private loudSince?: number | undefined;
 
   constructor(
     public threshold: number = SENSITIVITY_THRESHOLDS[1],

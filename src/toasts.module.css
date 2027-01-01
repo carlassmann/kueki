@@ -1,0 +1,81 @@
+[data-slot='toaster'] {
+  font-family: inherit;
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 50;
+  display: grid;
+  gap: 12px;
+  width: min(356px, calc(100vw - 32px));
+}
+
+[data-slot='toast'] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.content {
+  min-width: 0;
+  flex: 1;
+}
+
+[data-slot='toast-action'],
+[data-slot='toast-close'] {
+  min-height: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+[data-slot='toast-action'] {
+  padding: 0 14px;
+  color: var(--ink);
+  background: var(--primary-soft);
+  font-weight: 600;
+}
+
+/* The close button floats in the corner so the message and its actions keep the toast's full
+   width; as a flex column it squeezed the text into a narrow block. */
+[data-slot='toast-close'] {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  left: auto;
+  width: 44px;
+  transform: none;
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+}
+
+/* Only the first line runs under the close button, so only it keeps clear of the corner. */
+.title,
+[data-slot='toast'] [data-slot='install-nudge'] > strong {
+  padding-right: 36px;
+}
+
+/* An action button sits at the right edge, where the close button floats, so the whole row
+   moves clear of the corner instead. */
+[data-slot='toast']:has(> [data-slot='toast-action']) {
+  padding-right: 52px;
+}
+
+[data-slot='toast']:has(> [data-slot='toast-action']) .title {
+  padding-right: 0;
+}
+
+@media (max-width: 680px) {
+  [data-slot='toaster'] {
+    bottom: var(--mobile-bottom);
+    right: 16px;
+  }
+}

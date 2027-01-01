@@ -1,0 +1,10 @@
+.languageSelect {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 0;
+}
+
+.languageSelect [data-component='caption'] {
+  margin: 0;
+}

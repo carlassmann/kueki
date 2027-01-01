@@ -1,3 +1,4 @@
+import { Cause, Context, Effect, Schema as S } from 'effect';
 import { Buffer } from 'node:buffer';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Role, Alert } from '../src/protocol';
@@ -51,22 +52,35 @@ export type SocketSession = {
   window: number;
 };
 
-export type RequestBody = {
-  create: boolean;
-  deviceId: unknown;
-  name: unknown;
-  role: Role;
-  roomId: string;
-  roomKey: string;
-  roomName: unknown;
-  locale: unknown;
-  sensitivity: number;
-  settings: unknown;
-  muted: unknown;
-  subscription: unknown;
-  target: string;
-  token: unknown;
-};
+const bodySchema = S.fromJsonString(
+  S.Struct({
+    create: S.optionalKey(S.Boolean),
+    deviceId: S.optionalKey(S.Unknown),
+    name: S.optionalKey(S.Unknown),
+    role: S.optionalKey(S.Unknown),
+    roomId: S.optionalKey(S.String),
+    roomKey: S.optionalKey(S.String),
+    roomName: S.optionalKey(S.Unknown),
+    locale: S.optionalKey(S.Unknown),
+    sensitivity: S.optionalKey(S.Number),
+    settings: S.optionalKey(S.Unknown),
+    muted: S.optionalKey(S.Unknown),
+    subscription: S.optionalKey(S.Unknown),
+    target: S.optionalKey(S.String),
+    token: S.optionalKey(S.Unknown),
+  }),
+);
+export type RequestBody = typeof bodySchema.Type;
+export class Bindings extends Context.Service<Bindings, Env>()('kueki/Cloudflare') {}
+export const platform = <A>(run: () => PromiseLike<A>) =>
+  Effect.tryPromise({
+    try: run,
+    catch: (error) => (error instanceof RequestError ? error : new RequestError('error.generic')),
+  });
+export function recover(cause: Cause.Cause<unknown>, locale: Locale) {
+  return Effect.sync(() => failure(Cause.squash(cause), locale));
+}
+
 export type { Alert };
 export const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 export const key = () => Buffer.from(randomBytes(18)).toString('base64url');
@@ -86,7 +100,7 @@ export function cleanName(value: unknown) {
     throw new RequestError('error.name');
   return value.trim();
 }
-export async function readBody(request: Request) {
+async function readText(request: Request) {
   const reader = request.body?.getReader();
   if (!reader) throw new RequestError('error.bodyRequired');
   const chunks: Uint8Array[] = [];
@@ -101,13 +115,17 @@ export async function readBody(request: Request) {
     }
     chunks.push(value);
   }
-  const value = JSON.parse(Buffer.concat(chunks).toString());
-  if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new RequestError('error.invalidRequest');
-  return value as RequestBody;
+  return Buffer.concat(chunks).toString();
 }
+const decodeBody = S.decodeUnknownEffect(bodySchema);
+export const readBody = Effect.fn('readBody')(function* (request: Request) {
+  const text = yield* platform(() => readText(request));
+  return yield* decodeBody(text).pipe(
+    Effect.mapError(() => new RequestError('error.invalidRequest')),
+  );
+});
 export function failure(error: unknown, locale: Locale = 'en') {
-  if (!(error instanceof RequestError)) console.error('Request failed', String(error));
+  if (!(error instanceof RequestError)) console.error('Request failed');
   const translate = serverError(locale);
   return json(
     { error: error instanceof RequestError ? translate(error.key) : translate('error.generic') },

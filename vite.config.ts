@@ -1,12 +1,10 @@
 import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
 const https = process.env.KUEKI_HTTPS
   ? { key: readFileSync('.certs/server.key'), cert: readFileSync('.certs/server.crt') }
   : undefined;
 export default defineConfig({
   plugins: [
-    react(),
     {
       name: 'local-phone-certificate',
       configurePreviewServer(server) {
@@ -30,7 +28,7 @@ export default defineConfig({
     },
   },
   preview: {
-    https,
+    ...(https ? { https } : {}),
     host: '0.0.0.0',
     port: 4310,
     strictPort: true,

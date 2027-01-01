@@ -47,6 +47,7 @@ artifacts/
 
 .wrangler/
 .worker-build/
+.alchemy/
 .dev.vars
 .dev.vars.*
 !.dev.vars.example

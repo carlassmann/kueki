@@ -20,22 +20,22 @@ const hero = escapeHtml(baseLandingMessages['welcome.hero'])
   .replace('{#em}', '<em>')
   .replace('{/em}', '</em>');
 
-const landing = `<div class="app-shell">
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="${escapeHtml(t('app.homeLabel'))}">
+const landing = `<div data-slot="app-shell">
+  <header data-slot="topbar">
+    <a data-slot="brand" href="/" aria-label="${escapeHtml(t('app.homeLabel'))}">
       <img src="/icon.svg" alt="" />kueki
     </a>
   </header>
-  <main class="welcome">
-    <section class="welcome-art"><h1>${hero}</h1></section>
-    <section class="welcome-content">
+  <main data-slot="welcome">
+    <section data-slot="welcome-art"><h1>${hero}</h1></section>
+    <section data-slot="welcome-content">
       <h2>${escapeHtml(t('welcome.title'))}</h2>
       <p>${escapeHtml(t('welcome.intro'))}</p>
-      <div class="welcome-actions">
-        <a href="/app/create" data-ui="button" data-variant="primary">${escapeHtml(t('welcome.createRoom'))}</a>
-        <a href="/app/join" data-ui="button" data-variant="secondary">${escapeHtml(t('welcome.joinRoom'))}</a>
+      <div data-slot="welcome-actions">
+        <a href="/app/create" data-component="button" data-variant="primary">${escapeHtml(t('welcome.createRoom'))}</a>
+        <a href="/app/join" data-component="button" data-variant="secondary">${escapeHtml(t('welcome.joinRoom'))}</a>
       </div>
-      <section class="steps">
+      <section data-slot="steps">
         <h3>${escapeHtml(t('welcome.stepsTitle'))}</h3>
         <ol>
           <li>${escapeHtml(t('welcome.stepCreate'))}</li>

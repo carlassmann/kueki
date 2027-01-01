@@ -1,5 +1,62 @@
 import { test, expect } from '@playwright/test';
 import { workerOrigin } from './origins';
+
+test('the static landing page keeps its layout and actions without JavaScript', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${workerOrigin}/`);
+    await expect(page.getByTestId('splash')).toBeHidden();
+    await expect(page.getByTestId('topbar')).toHaveCSS('display', 'flex');
+    await expect(page.getByTestId('welcome')).toHaveCSS('display', 'grid');
+    for (const action of ['create', 'join']) {
+      await expect(page.locator(`a[href="/app/${action}"]`)).toHaveCSS('min-height', '44px');
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`app first paint hands off to the local screen with motion: ${reducedMotion}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion, colorScheme: 'dark' });
+    const scripts = Promise.withResolvers<void>();
+    await page.route('**/*.js', async (route) => {
+      await scripts.promise;
+      await route.continue();
+    });
+    const splash = page.getByTestId('splash');
+    try {
+      await page.goto(`${workerOrigin}/app`, { waitUntil: 'commit' });
+      await expect(splash).toBeVisible();
+      await expect(splash).toHaveText('kueki');
+      await expect(splash).toHaveCSS('background-color', 'rgb(18, 22, 31)');
+      await expect
+        .poll(() => splash.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+      await expect(page.locator('#root')).toBeEmpty();
+      expect(
+        await splash.evaluate((el) => {
+          const icon = el.querySelector('img')!.getBoundingClientRect();
+          return (
+            Math.abs(icon.x + icon.width / 2 - innerWidth / 2) < 1 &&
+            Math.abs(icon.y + icon.height / 2 - innerHeight / 2) < 32
+          );
+        }),
+      ).toBe(true);
+    } finally {
+      scripts.resolve();
+    }
+    await expect(page.getByTestId('create-room')).toBeVisible();
+    await expect(splash).toBeHidden();
+    if (reducedMotion === 'reduce') await expect(splash).toHaveCSS('transition-duration', '0s');
+  });
+}
+
 test('production shell survives offline reload without claiming monitoring; browser push handler displays an alert', async ({
   browser,
 }) => {

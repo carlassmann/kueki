@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test';
 import sharp from 'sharp';
-import { BinaryBitmap, HybridBinarizer, RGBLuminanceSource, QRCodeReader } from '@zxing/library';
+import {
+  BinaryBitmap,
+  DecodeHintType,
+  HybridBinarizer,
+  RGBLuminanceSource,
+  QRCodeReader,
+} from '@zxing/library';
 
 test('invitation QR opens a compact join flow; activity clear is confirmed and failures stay in the dialog', async ({
   page,
@@ -11,7 +17,9 @@ test('invitation QR opens a compact join flow; activity clear is confirmed and f
   await expect(page.getByTestId('monitor-readiness')).toContainText('Notifications off');
   const session = await page.evaluate(() => JSON.parse(localStorage.getItem('kueki-session')!));
   await page.getByTestId('invite-device').click();
-  const source = await page.locator('.invitation-qr img').getAttribute('src');
+  const image = page.locator('[data-slot="invitation-qr"] img');
+  await expect(image).toHaveAttribute('src', /^data:image\/png;base64,/);
+  const source = await image.getAttribute('src');
   const { data, info } = await sharp(Buffer.from(source!.split(',')[1]!, 'base64'))
     .greyscale()
     .raw()
@@ -23,6 +31,8 @@ test('invitation QR opens a compact join flow; activity clear is confirmed and f
           new RGBLuminanceSource(new Uint8ClampedArray(data), info.width, info.height),
         ),
       ),
+      // This is the original axis-aligned PNG. Camera detection is covered in scanner.spec.ts.
+      new Map([[DecodeHintType.PURE_BARCODE, true]]),
     )
     .getText();
   const link = new URL(invitation);
@@ -110,7 +120,7 @@ test('invitation QR opens a compact join flow; activity clear is confirmed and f
   await page.getByTestId('nav-settings').click();
   await page.getByLabel('Language', { exact: true }).selectOption('de');
   await page.getByTestId('nav-monitor').click();
-  await page.locator('[data-testid="sensitivity-details"] summary').click();
+  await page.locator('[data-slot="sensitivity-details"] summary').click();
   for (const width of [320, 393, 768]) {
     await page.setViewportSize({ width, height: 852 });
     for (const colorScheme of ['light', 'dark'] as const) {
@@ -125,8 +135,10 @@ test('invitation QR opens a compact join flow; activity clear is confirmed and f
         }),
       ).toBe(true);
       expect(
-        await page.locator('.room-scroll').evaluate((scroll) => {
-          const nav = document.querySelector('.room-navigation')!.getBoundingClientRect();
+        await page.locator('[data-slot="room-scroll"]').evaluate((scroll) => {
+          const nav = document
+            .querySelector('[data-slot="room-navigation"]')!
+            .getBoundingClientRect();
           return scroll.getBoundingClientRect().bottom >= nav.bottom;
         }),
       ).toBe(true);
@@ -256,7 +268,7 @@ test('the night view never reassures over an empty nest, and a replaced invitati
   await expect(page.getByTestId('night-view')).toHaveAttribute('data-state', 'empty');
   await expect(page.getByTestId('night-view')).not.toContainText('All quiet');
   // What sits behind the night view cannot be reached without seeing it.
-  await expect(page.locator('.room-body')).toHaveAttribute('inert', '');
+  await expect(page.locator('[data-slot="room-body"]')).toHaveAttribute('inert', '');
   await page.getByTestId('night-wake').click();
   await expect(page.getByTestId('night-view')).toHaveCount(0);
 

@@ -1,0 +1,328 @@
+.meterWrap {
+  margin: 18px 0 16px;
+}
+
+.meterWrap > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 9px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.monitorPanel {
+  padding: 10px 0 24px;
+}
+
+/* Both roles share one pattern: the state of the room sits on the canvas, the things you adjust
+   sit in cards. */
+.monitorCard,
+.deviceCard {
+  min-width: 0;
+  padding: 22px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(180deg, var(--surface-raised), var(--surface));
+  box-shadow:
+    0 0 0 var(--hairline) var(--line),
+    var(--shadow-2);
+}
+
+.monitorHero {
+  text-align: center;
+}
+
+.monitorHero [data-slot='kueki-mascot'] {
+  width: 230px;
+  height: 190px;
+}
+
+.monitorHero h2 {
+  margin-top: 10px;
+  font-size: var(--text-2xl);
+}
+
+.monitorHero p {
+  margin-top: 6px;
+}
+
+.babyChecks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 20px;
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.babyChecks > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.babyChecks > span[data-on='true'] {
+  color: var(--mint);
+}
+
+.monitorCard {
+  margin-top: 18px;
+}
+
+.monitorCard .sensitivity {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.meterWrap [data-sound='true'] {
+  color: var(--mint);
+  font-weight: 600;
+}
+
+.sensitivity {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: var(--hairline) solid var(--line);
+}
+
+.sensitivity label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.sensitivity label span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.sensitivity [data-component='caption'] {
+  margin-top: 6px;
+}
+
+.emptyNest {
+  padding: 12px 0 24px;
+  text-align: center;
+}
+
+.emptyNest .emptyNestMascot {
+  width: min(100%, 340px);
+  height: 270px;
+  margin: 0 auto;
+}
+
+.emptyNest h2 {
+  font-size: var(--text-2xl);
+}
+
+.emptyNest p {
+  margin: 14px auto 22px;
+  max-width: 43ch;
+}
+
+.deviceList {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.nestSummary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 2px 0;
+}
+
+.nestSummary > div {
+  min-width: 0;
+}
+
+.nestSummary h2 {
+  font-size: var(--text-xl);
+}
+
+.nestSummary p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.nestSummary [data-slot='kueki-mascot'] {
+  flex: none;
+  width: 96px;
+  height: 80px;
+  margin: 0;
+}
+
+.deviceGrid {
+  display: grid;
+  gap: 14px;
+}
+
+/* Wide screens have room for two nurseries side by side. */
+@media (min-width: 861px) {
+  .deviceGrid:not([data-count='1']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.monitorReadiness {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: var(--hairline) solid var(--line);
+}
+
+.deviceHeading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.deviceHeading > div:last-child {
+  min-width: 0;
+}
+
+.deviceIcon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  color: #8c6d1f;
+  background: var(--butter-soft);
+}
+
+.deviceHeading h3 {
+  overflow-wrap: anywhere;
+  margin-bottom: 5px;
+}
+
+.deviceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.deviceActions > [data-component='button'] {
+  flex: 1 1 105px;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 10px;
+}
+
+.deviceActions span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.deviceActions svg,
+.audioStatus svg {
+  flex: none;
+}
+
+.muteToggle[aria-pressed='true'] {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.deviceAudio {
+  margin-top: 14px;
+}
+
+.audioStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  background: var(--surface-sunken);
+  font-size: var(--text-sm);
+}
+
+.deviceAudio:is([data-status='paused'], [data-status='disconnected'], [data-status='failed'])
+  .audioStatus {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.deviceCard [data-slot='meter'] {
+  margin: 8px auto;
+}
+
+.deviceSensitivity {
+  margin-top: 12px;
+  border-top: var(--hairline) solid var(--line);
+}
+
+.deviceSensitivity summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.deviceSensitivity summary span {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.deviceSensitivity summary::after {
+  content: '+';
+  color: var(--muted);
+}
+
+.deviceSensitivity[open] summary::after {
+  content: '−';
+}
+
+.deviceSensitivity summary::-webkit-details-marker {
+  display: none;
+}
+
+.deviceSensitivity .sensitivity {
+  margin: 0;
+  padding: 6px 0 10px;
+  border: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .deviceIcon {
+    color: #e6cf92;
+  }
+}
+
+@media (max-width: 680px) {
+  .monitorPanel {
+    padding-top: 4px;
+  }
+  .nestSummary [data-slot='kueki-mascot'] {
+    width: 84px;
+    height: 70px;
+  }
+  .emptyNest .emptyNestMascot {
+    height: 230px;
+  }
+  .monitorCard,
+  .deviceCard {
+    padding: 16px;
+    border-radius: var(--radius-lg);
+  }
+}

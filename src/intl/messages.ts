@@ -4,7 +4,6 @@ import { baseLandingMessages, deLandingMessages } from './messages.landing';
 import { baseRoomMessages, deRoomMessages } from './messages.room';
 import { baseModalMessages, deModalMessages } from './messages.modals';
 import { basePwaMessages, dePwaMessages } from './messages.pwa';
-import type { Locale } from './locale';
 
 export { messagesEn, messagesDe, catalogs };
 export type { MessageKey };

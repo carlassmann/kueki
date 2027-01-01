@@ -1,63 +1,52 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
-import { request } from './connection';
-import { useIntl } from './intl/setup';
-import { isMobile } from './platform';
+import type { Send } from './ui/view';
+import { Command, Subscription } from 'effect/ui';
+import { Effect, Queue, Stream } from 'effect';
+import { Message } from './ui/model';
+
 import { translate } from './intl/standalone';
-import type { Session } from './protocol';
 type InstallPrompt = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 const SERVICE_WORKER_READY_TIMEOUT_MS = 8_000;
 const PUSH_CONFIG_TIMEOUT_MS = 8_000;
 const PUSH_SUBSCRIPTION_TIMEOUT_MS = 12_000;
 
-export function usePwa() {
-  const t = useIntl();
-  const [prompt, setPrompt] = useState<InstallPrompt>();
-  const [waiting, setWaiting] = useState<ServiceWorker>();
-  const [installed, setInstalled] = useState(
+export function standalone() {
+  return (
     matchMedia('(display-mode: standalone)').matches ||
-      Boolean((navigator as Navigator & { standalone?: boolean }).standalone),
+    Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
   );
-  const [error, setError] = useState('');
-  const [installGuideOpen, setInstallGuideOpen] = useState(false);
-  const [updateBlocked, setUpdateBlocked] = useState(false);
-  const blockedRef = useRef(false);
-  blockedRef.current = updateBlocked;
-  const update = useCallback(() => {
-    if (!waiting || blockedRef.current) return;
+}
+export class InstallApp extends Command.Service<InstallApp>()('kueki/InstallApp', {
+  success: Message,
+}) {}
+export class ApplyUpdate extends Command.Service<ApplyUpdate>()('kueki/ApplyUpdate', {}) {}
+export function createPwa() {
+  let prompt: InstallPrompt | undefined;
+  let waiting: ServiceWorker | undefined;
+  function update() {
+    if (!waiting) return;
     navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {
       once: true,
     });
     waiting.postMessage({ type: 'ACTIVATE' });
-  }, [waiting]);
-  useEffect(() => {
-    if (!waiting) return;
-    toast(t('pwa.updateTitle'), {
-      id: 'kueki-update',
-      duration: Infinity,
-      description: updateBlocked ? t('pwa.updateBlocked') : undefined,
-      action: updateBlocked ? undefined : { label: t('pwa.updateAction'), onClick: update },
-    });
-    return () => {
-      toast.dismiss('kueki-update');
-    };
-  }, [waiting, updateBlocked, update, t]);
-  useEffect(() => {
-    const standalone = matchMedia('(display-mode: standalone)');
-    const sync = () => setInstalled(standalone.matches);
-    standalone.addEventListener('change', sync);
-    return () => standalone.removeEventListener('change', sync);
-  }, []);
-  useEffect(() => {
+  }
+  function observe(send: Send) {
+    function setWaiting(worker: ServiceWorker) {
+      waiting = worker;
+      send(Message.UpdateAvailable());
+    }
+    const listeners = new AbortController();
+    const mode = matchMedia('(display-mode: standalone)');
+    const sync = () => send(Message.Installed({ installed: mode.matches }));
+    mode.addEventListener('change', sync);
     const install = (event: Event) => {
       event.preventDefault();
-      setPrompt(event as InstallPrompt);
+      prompt = event as InstallPrompt;
+      send(Message.InstallAvailable({ available: true }));
     };
     const complete = () => {
-      setInstalled(true);
-      setPrompt(undefined);
-      setInstallGuideOpen(false);
+      prompt = undefined;
+      send(Message.Installed({ installed: true }));
     };
     window.addEventListener('beforeinstallprompt', install);
     window.addEventListener('appinstalled', complete);
@@ -78,51 +67,70 @@ export function usePwa() {
           if (cancelled) return;
           registration = reg;
           if (reg.waiting) setWaiting(reg.waiting);
-          reg.addEventListener('updatefound', () => {
-            const worker = reg.installing;
-            worker?.addEventListener('statechange', () => {
-              if (!cancelled && worker.state === 'installed' && navigator.serviceWorker.controller)
-                setWaiting(worker);
-            });
-          });
+          reg.addEventListener(
+            'updatefound',
+            () => {
+              const worker = reg.installing;
+              worker?.addEventListener(
+                'statechange',
+                () => {
+                  if (
+                    !cancelled &&
+                    worker.state === 'installed' &&
+                    navigator.serviceWorker.controller
+                  )
+                    setWaiting(worker);
+                },
+                { signal: listeners.signal },
+              );
+            },
+            { signal: listeners.signal },
+          );
         })
-        .catch(() => setError(t('pwa.offlineUnavailable')));
+        .catch(() => send(Message.OfflineUnavailable()));
     return () => {
       cancelled = true;
+      listeners.abort();
+      mode.removeEventListener('change', sync);
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('online', check);
       window.removeEventListener('beforeinstallprompt', install);
       window.removeEventListener('appinstalled', complete);
     };
-  }, []);
-  const install = useCallback(async () => {
-    if (!prompt) return;
-    await prompt.prompt();
-    const choice = await prompt.userChoice;
-    if (choice.outcome === 'accepted') {
-      setInstalled(true);
-      setInstallGuideOpen(false);
-      toast.dismiss('kueki-install');
-    }
-    setPrompt(undefined);
-  }, [prompt]);
-  const openInstallGuide = useCallback(() => setInstallGuideOpen(true), []);
-  const closeInstallGuide = useCallback(() => setInstallGuideOpen(false), []);
+  }
+  async function install() {
+    const event = prompt;
+    if (!event) return Message.InstallAvailable({ available: false });
+    prompt = undefined;
+    await event.prompt();
+    const choice = await event.userChoice;
+    return choice.outcome === 'accepted'
+      ? Message.Installed({ installed: true })
+      : Message.InstallAvailable({ available: false });
+  }
   return {
-    installed,
-    waiting,
-    error,
-    canInstall: !!prompt,
-    install,
-    update,
-    setUpdateBlocked,
-    installGuideOpen,
-    openInstallGuide,
-    closeInstallGuide,
-    notificationsNeedInstall: isMobile() && !installed,
+    changes: Subscription.make(
+      'Pwa',
+      Stream.callback<Message>((queue) =>
+        Effect.callback<never>(() => {
+          const stop = observe((message) => {
+            Queue.offerUnsafe(queue, message);
+          });
+          return Effect.sync(stop);
+        }),
+      ),
+    ),
+    install: InstallApp.toLayer(
+      Effect.succeed(() =>
+        Effect.tryPromise(install).pipe(
+          Effect.catch(() => Effect.succeed(Message.InstallAvailable({ available: false }))),
+        ),
+      ),
+    ),
+    update: ApplyUpdate.toLayer(Effect.succeed(() => Effect.sync(update))),
   };
 }
-export async function enableNotifications(session: Session) {
+export async function subscribeToPush() {
   if (!('Notification' in window) || !('PushManager' in window))
     throw new Error(translate()('pwa.iosHint'));
   const permission = await Notification.requestPermission();
@@ -158,7 +166,7 @@ export async function enableNotifications(session: Session) {
           registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }),
           PUSH_SUBSCRIPTION_TIMEOUT_MS,
         );
-  await request('subscription', { ...session, subscription: subscription.toJSON() });
+  return subscription.toJSON();
 }
 
 async function withTimeout<T>(operation: Promise<T>, duration: number): Promise<T> {
